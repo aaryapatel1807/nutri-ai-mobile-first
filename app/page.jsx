@@ -2,10 +2,11 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Camera, Dumbbell, Flame, Eye, EyeOff, Mail, Lock, User, Sun, Moon,
+  Bot, Camera, Dumbbell, Flame, Eye, EyeOff, Mail, Lock, User, Sun, Moon, UtensilsCrossed,
 } from 'lucide-react'
 import { auth } from '../lib/api'
 import GoogleSignIn from '../components/shared/GoogleSignIn'
+import ScenicBackdrop from '../components/shared/ScenicBackdrop'
 import { useTheme } from '../components/shared/ThemeContext'
 import Wordmark from '../components/shared/Wordmark'
 
@@ -25,49 +26,37 @@ import Wordmark from '../components/shared/Wordmark'
    default (the app's --bg-primary/--text-primary tokens), charcoal
    (#141210 ≈ app dark surface) only under html[data-theme="dark"]. Before
    this, .nl-root was hardcoded charcoal, so in Light Mode only the
-   sign-in card went white while the rest of the landing stayed black. */
-const CHARCOAL = '#141210'
-const CREAM = '#F5EFE4'
-const HAIRLINE = 'color-mix(in srgb, var(--pop-coral) 12%, transparent)' // tint of --pop-coral
+   sign-in card went white while the rest of the landing stayed black.
+   Trial slice 1 (mobile-first): the root is transparent so the shared
+   frosted backdrop (layout.jsx) shows through, the hero + sign-in card
+   stack in one column at 390px, and the marketing sections are replaced
+   by the mockup's feature chips. The old desktop squeeze transform is
+   gone; layout is CSS-first (mobile base, min-width enhancements). */
 
 const LANDING_CSS = `
-.nl-root { background:var(--bg-primary); color:var(--text-primary); font-family:'Satoshi',sans-serif; overflow-x:clip; }
-html[data-theme="dark"] .nl-root { background:${CHARCOAL}; color:${CREAM}; }
+/* Trial slice 1 — mobile-first landing: the root is transparent so the
+   shared frosted backdrop (layout.jsx) shows through, like the mockup's
+   soft pastel blobs. No squeeze transform, no desktop-first overrides. */
+.nl-root { position:relative; z-index:1; background:transparent; color:var(--text-primary); font-family:'Satoshi',sans-serif; overflow-x:clip; }
 .nl-root ::selection { background:color-mix(in srgb, var(--pop-coral) 35%, transparent); color:#141210; }
 .nl-campaign { font-family:'Clash Display',sans-serif; font-weight:700; text-transform:uppercase; line-height:.92; letter-spacing:-.015em; }
-.nl-squeeze { display:inline-block; transform:scaleX(.84); transform-origin:left center; }
-@media (max-width:768px){ .nl-squeeze { transform-origin:center; } }
 .nl-tnum { font-variant-numeric:tabular-nums; }
-.nl-kicker { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.14em; }
-.nl-hairline { border:1px solid ${HAIRLINE}; }
-.nl-hairline-t { border-top:1px solid ${HAIRLINE}; }
+/* One column, 16px gutters, 480px cap on phones; the page widens ≥960px.
+   Positioned above the fixed ScenicBackdrop (z-index 0): without this,
+   the backdrop's veil paints over the in-flow hero text and washes it
+   out — the frost stays visible through the page's transparent gaps. */
+.nl-page { position:relative; z-index:1; max-width:480px; margin:0 auto; padding:0 16px calc(28px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; }
+.nl-topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:20px 0 4px; min-height:88px; }
+.nl-hero { padding:20px 0 24px; }
+.nl-hero-title { margin:0; font-size:clamp(2.75rem, 12.5vw, 3.4rem); }
+.nl-grad { background:var(--brand-gradient); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.nl-hero-sub { margin:18px 0 0; font-size:1.05rem; line-height:1.6; color:var(--text-muted); max-width:34ch; }
 .nl-cta { background:var(--brand-gradient); color:#FFFFFF; font-weight:800; border:none; border-radius:14px; cursor:pointer; transition:transform .15s ease, box-shadow .2s ease; box-shadow:0 0 0 color-mix(in srgb, var(--pop-coral) 0%, transparent); white-space:nowrap; }
 .nl-cta:hover { box-shadow:0 0 32px color-mix(in srgb, var(--pop-coral) 35%, transparent); }
 .nl-cta:active { transform:scale(.97); }
 .nl-cta:disabled { opacity:.6; cursor:wait; }
-.nl-input { width:100%; background:var(--input-bg); border:1px solid var(--input-border); border-radius:12px; padding:13px 16px; color:var(--text-primary); font-size:.95rem; outline:none; box-sizing:border-box; transition:border-color .15s ease; }
-.nl-input::placeholder { color:var(--text-muted); }
-html[data-theme="dark"] .nl-input { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); color:${CREAM}; }
-html[data-theme="dark"] .nl-input::placeholder { color:#6B6560; }
-.nl-input:focus { border-color:color-mix(in srgb, var(--pop-coral) 55%, transparent); }
-.nl-input:disabled { opacity:.6; }
-.nl-glass { background:linear-gradient(160deg, rgba(255,255,255,.88), rgba(255,255,255,.72)); backdrop-filter:blur(14px) saturate(1.25); -webkit-backdrop-filter:blur(14px) saturate(1.25); border:1px solid rgba(28,25,23,.1); box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 18px 44px rgba(146,110,70,.14); }
-html[data-theme="dark"] .nl-glass { background:linear-gradient(160deg, rgba(34,29,24,.94), rgba(24,20,17,.9)); border:1px solid rgba(255,255,255,.16); box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 18px 44px rgba(20,14,10,.38); }
-@keyframes nl-scan { 0%{top:8%} 50%{top:88%} 100%{top:8%} }
-@keyframes nl-floaty { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
-@keyframes nl-cue { 0%,100%{transform:translateY(0);opacity:.9} 50%{transform:translateY(10px);opacity:.4} }
-@keyframes nl-pulse-glow { 0%,100%{opacity:.5} 50%{opacity:1} }
-.nl-scanline { animation:nl-scan 3.2s ease-in-out infinite; }
-.nl-floaty { animation:nl-floaty 7s ease-in-out infinite; }
-.nl-cue { animation:nl-cue 1.8s ease-in-out infinite; }
-.nl-pulse-glow { animation:nl-pulse-glow 2.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .nl-scanline, .nl-floaty, .nl-cue, .nl-pulse-glow { animation:none !important; }
-}
 /* ── Auth section theme variables: dark default; light via prefers-color-scheme or [data-theme] ── */
 .nl-auth {
-  --auth-section-bg:#0C0B09 url('/images/bg-nebula.jpg') center / cover no-repeat;
-  --auth-overlay:radial-gradient(ellipse 95% 95% at 50% 50%, transparent 52%, rgba(4,3,2,.6) 100%);
   --auth-card-bg:rgba(20,15,15,0.6);
   --auth-card-filter:blur(20px) saturate(1.25);
   --auth-card-border:1px solid rgba(255,160,110,0.35);
@@ -109,8 +98,6 @@ html[data-theme="dark"] .nl-glass { background:linear-gradient(160deg, rgba(34,2
 }
 @media (prefers-color-scheme: light) {
   .nl-auth {
-    --auth-section-bg:#F7F2E9 url('/images/bg-light.jpg') center / cover no-repeat;
-    --auth-overlay:radial-gradient(ellipse 75% 65% at 50% 45%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 70%);
     --auth-card-bg:rgba(255,255,255,0.65);
     --auth-card-filter:blur(20px) saturate(1.2);
     --auth-card-border:1px solid rgba(255,140,90,0.45);
@@ -152,8 +139,6 @@ html[data-theme="dark"] .nl-glass { background:linear-gradient(160deg, rgba(34,2
   }
 }
 html[data-theme="light"] .nl-auth {
-  --auth-section-bg:#F7F2E9 url('/images/bg-light.jpg') center / cover no-repeat;
-  --auth-overlay:radial-gradient(ellipse 75% 65% at 50% 45%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 70%);
   --auth-card-bg:rgba(255,255,255,0.65);
   --auth-card-filter:blur(20px) saturate(1.2);
   --auth-card-border:1px solid rgba(255,140,90,0.45);
@@ -194,8 +179,6 @@ html[data-theme="light"] .nl-auth {
   --auth-cite:#8A7C77;
 }
 html[data-theme="dark"] .nl-auth {
-  --auth-section-bg:#0C0B09 url('/images/bg-nebula.jpg') center / cover no-repeat;
-  --auth-overlay:radial-gradient(ellipse 95% 95% at 50% 50%, transparent 52%, rgba(4,3,2,.6) 100%);
   --auth-card-bg:rgba(20,15,15,0.6);
   --auth-card-filter:blur(20px) saturate(1.25);
   --auth-card-border:1px solid rgba(255,160,110,0.35);
@@ -247,30 +230,43 @@ html[data-theme="dark"] .nl-auth {
   box-shadow:var(--auth-input-focus-ring), var(--auth-input-shadow);
   background:var(--auth-input-focus-bg);
 }
-.nl-authinput-pw { padding-right:50px; }
+.nl-authinput-pw { padding-right:56px; }
 .nl-authicon { position:absolute; left:16px; top:50%; transform:translateY(-50%); color:var(--auth-input-icon); pointer-events:none; display:flex; }
-.nl-autheye { position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:var(--auth-input-icon); display:flex; padding:6px; }
-.nl-authtitle { white-space:nowrap; }
-.nl-authsub { white-space:nowrap; }
+.nl-autheye { position:absolute; right:2px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:var(--auth-input-icon); display:flex; padding:16px; }
+.nl-authtitle { font-size:1.5rem; }
+@media (min-width:640px) { .nl-authtitle { font-size:1.75rem; } }
 @keyframes nl-blink { 0%,100% { opacity:1; } 50% { opacity:0; } }
 .nl-cursorblink { display:inline-block; width:2px; height:1.05em; background:#FF8A3C; margin-left:7px; vertical-align:-0.16em; animation:nl-blink 1.1s steps(2,jump-none) infinite; }
-@media (max-width:960px) {
-  .nl-auth-grid { flex-direction:column !important; gap:44px !important; align-items:center !important; }
-  .nl-auth-left { width:100% !important; max-width:560px !important; }
-  .nl-auth-right { width:100% !important; max-width:420px !important; align-self:center !important; }
-  .nl-auth-deco { display:none !important; }
+/* ── Mobile-first auth layout: one column on phones; the showcase cards
+   are a desktop-only enhancement (≥960px), never a squeeze on small
+   screens. The sign-in card is full-width up to 480px. ── */
+.nl-auth-grid { position:relative; display:flex; flex-direction:column; align-items:center; gap:32px; }
+.nl-auth-left { position:relative; width:100%; max-width:480px; }
+.nl-auth-deco { display:none; }
+.nl-auth-card { padding:28px 20px; }
+@media (min-width:640px) {
+  .nl-auth-card { padding:32px 44px; }
 }
-@media (max-width:640px) {
-  .nl-authtitle { white-space:normal !important; font-size:1.4rem !important; }
-  .nl-authsub { white-space:normal !important; }
+@media (min-width:960px) {
+  .nl-page { max-width:1120px; }
+  .nl-hero { text-align:center; padding:32px 0 36px; }
+  .nl-hero-title { font-size:clamp(3.4rem, 6.5vw, 4.6rem); }
+  .nl-hero-sub { margin-left:auto; margin-right:auto; }
+  .nl-auth-grid { flex-direction:row; justify-content:center; align-items:center; gap:6vw; }
+  .nl-auth-left { width:min(37vw, 580px); flex-shrink:0; }
+  .nl-auth-deco { display:flex; flex-direction:column; align-items:center; justify-content:center; width:min(26vw, 400px); flex-shrink:0; align-self:flex-start; }
 }
-@media (max-width:768px) {
-  .nl-hero-copy-inner { max-width:none !important; }
-  .nl-visual { width:100% !important; top:auto !important; bottom:0 !important; height:64% !important; }
-  .nl-fcard-a { left:4% !important; right:auto !important; top:24% !important; bottom:auto !important; width:168px !important; padding:14px !important; }
-  .nl-fcard-b { right:4% !important; bottom:2% !important; top:auto !important; width:165px !important; opacity:.94; }
-  .nl-cue-wrap { left:18px !important; right:auto !important; bottom:18px !important; transform:none !important; }
-}
+/* ── Feature chips (mockup 01): pastel pills that wrap, never clip. ── */
+.nl-chips { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:28px; }
+.nl-chip { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:12px 18px; border-radius:999px; font-size:.92rem; font-weight:700; color:#1C1917; }
+.nl-chip-coral { background:var(--pop-coral-soft); }
+.nl-chip-amber { background:var(--pop-amber-soft); }
+.nl-chip-violet { background:var(--pop-violet-soft); }
+/* ── Slim footer: the legal links stay, nothing else. ── */
+.nl-footer { margin-top:36px; padding:20px 0 8px; border-top:1px solid var(--border); display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; }
+.nl-footer nav { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 8px; }
+.nl-footer a { color:var(--text-muted); text-decoration:none; font-size:.9rem; padding:12px 8px; }
+.nl-footer-tag { color:var(--text-muted); font-size:.85rem; margin:0; }
 `
 
 /* ── Slim nav ─────────────────────────────────────────────── */
@@ -505,27 +501,17 @@ function AuthChapter() {
   }
 
   return (
-    <section id="auth" className="nl-auth" style={{
-      position: 'relative', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '48px 0', overflow: 'hidden', boxSizing: 'border-box',
-      background: 'var(--auth-section-bg)',
-      transition: 'background .3s ease',
-    }}>
-      <ThemeToggle />
-      {/* ambient wash across the whole section */}
-      <div aria-hidden="true" style={{
-        position: 'absolute', inset: 0, pointerEvents: 'none',
-        background: 'var(--auth-overlay)',
-      }} />
-      <div className="nl-auth-grid" style={{ position: 'relative', margin: '0 auto', padding: '0 4vw', maxWidth: 1600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6vw' }}>
+    <section id="auth" className="nl-auth" style={{ position: 'relative', boxSizing: 'border-box' }}>
+      <div className="nl-auth-grid">
 
         {/* frosted form card with ambient blobs */}
-        <div className="nl-auth-left" style={{ position: 'relative', width: 'min(37vw, 580px)', flexShrink: 0 }}>
+        <div className="nl-auth-left">
           <motion.div
             animate={shake ? { x: [0, -12, 12, -9, 9, -5, 0] } : { x: 0 }}
             transition={{ duration: 0.45 }}
+            className="nl-auth-card"
             style={{
-              position: 'relative', borderRadius: 28, padding: '32px 44px', width: '100%', boxSizing: 'border-box',
+              position: 'relative', borderRadius: 28, width: '100%', boxSizing: 'border-box',
               background: 'var(--auth-card-bg)',
               backdropFilter: 'var(--auth-card-filter)', WebkitBackdropFilter: 'var(--auth-card-filter)',
               border: 'var(--auth-card-border)',
@@ -539,7 +525,7 @@ function AuthChapter() {
             }} />
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center', marginBottom: 24 }}>
               <Wordmark size={56} showText={false} />
-              <h2 className="nl-authtitle" style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800, color: 'var(--auth-heading)', letterSpacing: '-.01em' }}>
+              <h2 className="nl-authtitle" style={{ margin: 0, fontWeight: 800, color: 'var(--auth-heading)', letterSpacing: '-.01em' }}>
                 {isSignIn ? 'Sign in to your account' : 'Create your account'}
               </h2>
               <p className="nl-authsub" style={{ margin: 0, fontSize: '.95rem', color: 'var(--auth-sub)' }}>
@@ -627,10 +613,7 @@ function AuthChapter() {
         </div>
 
         {/* showcase cards + typewriter quote */}
-        <div className="nl-auth-deco nl-auth-right" style={{
-          position: 'relative', width: 'min(26vw, 400px)', flexShrink: 0, alignSelf: 'flex-start',
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        }}>
+        <div className="nl-auth-deco">
           <AuthShowcase quote={quote} author={AUTH_QUOTES[isSignIn ? 'login' : 'signup'].author} />
         </div>
       </div>
@@ -639,8 +622,7 @@ function AuthChapter() {
 }
 
 
-/* ── Minimal footer ─────────────────────────────────────────────── */
-/* ── Theme toggle: small fixed button, top-right ───────────────────────── */
+/* ── Theme toggle: sits in the top bar, 48px touch target ────────────── */
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme()
   const dark = theme === 'dark'
@@ -651,146 +633,90 @@ function ThemeToggle() {
       aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={dark ? 'Light mode' : 'Dark mode'}
       style={{
-        position: 'fixed', top: 20, right: 20, zIndex: 50,
-        width: 42, height: 42, borderRadius: '50%', padding: 0,
+        width: 48, height: 48, borderRadius: '50%', padding: 0, flexShrink: 0,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'var(--auth-card-bg)',
-        border: '1px solid var(--auth-warm-border)',
-        boxShadow: 'var(--auth-card-shadow)',
+        background: 'var(--bg-card)',
+        border: '1px solid var(--border)',
+        boxShadow: 'var(--shadow)',
         backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
-        color: 'var(--auth-kicker)', cursor: 'pointer',
+        color: 'var(--text-primary)', cursor: 'pointer',
         transition: 'transform .2s ease, background .3s ease, border-color .3s ease',
       }}
       onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.08)' }}
       onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)' }}
     >
-      {dark ? <Sun size={18} strokeWidth={2} /> : <Moon size={18} strokeWidth={2} />}
+      {dark ? <Sun size={20} strokeWidth={2} /> : <Moon size={20} strokeWidth={2} />}
     </button>
   )
 }
 
-/* ── Landing: hero + features + how it works + pricing + footer ─────── */
-/* The page used to be sign-in only. Everything claimed below is a real,
-   shipped feature — no invented stats, testimonials or paid tiers. */
-const FEATURES = [
-  { icon: '🍲', title: 'Log food your way', text: 'Search a 300+ Indian food database, scan a barcode, photograph your plate, or just say what you ate.' },
-  { icon: '🧠', title: 'A coach that learns you', text: 'Targets are computed from your body and goals — then relearned from your weight trend and intake, not a flat 2,000 kcal.' },
-  { icon: '⚡', title: 'Readiness, every morning', text: 'Sleep, recent training and the soreness you log combine into one honest score. Nothing is guessed.' },
-  { icon: '💬', title: 'AI chat that knows you', text: 'Ask NutriBot anything — it answers with your real weight, goal and targets, not generic numbers.' },
-  { icon: '🏋️', title: 'Training that counts', text: 'Log workouts with sets and reps, track streaks, earn badges, and see your week in a designed recap.' },
-  { icon: '👥', title: 'Better with people', text: 'Share milestones with the community, cheer others on, and keep your streak alive together.' },
-]
-
+/* ── Landing: hero + feature chips + slim footer (Trial slice 1) ─────── */
+/* The page used to be a desktop marketing page (features grid, how-it-
+   works, pricing). Per mockup 01 it is now the phone-first stack: logo +
+   theme toggle, headline, sign-in card, feature chips. Everything claimed
+   is a real, shipped feature — no invented stats or paid tiers. */
 function LandingHero() {
   return (
-    <header style={{ position: 'relative', padding: '72px 4vw 56px', maxWidth: 1200, margin: '0 auto', textAlign: 'center' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 28 }}>
-        <Wordmark size={44} color="var(--text-primary)" />
-      </div>
-      <p className="nl-kicker" style={{ color: '#FF8A3C', margin: '0 0 18px' }}>AI nutrition coach · Free forever</p>
-      <h1 className="nl-campaign" style={{ margin: '0 auto', fontSize: 'clamp(2.4rem, 6.5vw, 4.6rem)', maxWidth: 900 }}>
-        Eat the food you love.<br />Know what it&apos;s doing.
+    <section className="nl-hero">
+      <h1 className="nl-campaign nl-hero-title">
+        EAT THE FOOD<br />YOU <span className="nl-grad">LOVE</span>
       </h1>
-      <p style={{ maxWidth: 640, margin: '22px auto 0', fontSize: '1.08rem', lineHeight: 1.65, color: 'var(--text-muted)' }}>
-        Log dal rice in seconds, get targets built for your body, and watch your coach learn from your
-        actual weight trend — not a generic chart.
+      <p className="nl-hero-sub">
+        Log food, workouts, sleep and weight — free forever.
       </p>
-      <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', marginTop: 32 }}>
-        <a href="#auth" className="nl-cta" style={{ display: 'inline-flex', alignItems: 'center', padding: '15px 32px', fontSize: '1rem', textDecoration: 'none' }}>Start free →</a>
-        <a href="#auth" style={{ display: 'inline-flex', alignItems: 'center', padding: '15px 32px', fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', textDecoration: 'none', border: '1px solid var(--input-border)', borderRadius: 14 }}>Try the demo — no sign-up</a>
-      </div>
-      <p style={{ marginTop: 18, fontSize: '.85rem', color: 'var(--text-muted)' }}>Free forever · No credit card · 300+ Indian foods</p>
-    </header>
-  )
-}
-
-function LandingFeatures() {
-  return (
-    <section style={{ padding: '20px 4vw 64px', maxWidth: 1200, margin: '0 auto' }}>
-      <h2 className="nl-campaign" style={{ fontSize: 'clamp(1.5rem, 3vw, 2rem)', margin: '0 0 8px' }}>Everything you need. Nothing you don&apos;t.</h2>
-      <p style={{ color: 'var(--text-muted)', margin: '0 0 28px', fontSize: '0.98rem' }}>Every feature below is live in the app today.</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
-        {FEATURES.map(f => (
-          <div key={f.title} className="nl-glass" style={{ borderRadius: 20, padding: '24px' }}>
-            <div style={{ fontSize: '1.7rem', marginBottom: 12 }}>{f.icon}</div>
-            <div style={{ fontWeight: 800, fontSize: '1.05rem', marginBottom: 6 }}>{f.title}</div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.92rem', lineHeight: 1.6 }}>{f.text}</div>
-          </div>
-        ))}
-      </div>
     </section>
   )
 }
 
-function LandingHow() {
-  const steps = [
-    { n: '1', title: 'Log honestly', text: 'Meals, workouts, sleep, water, weight — thirty seconds a day, in the way that suits you.' },
-    { n: '2', title: 'Watch it learn', text: 'Your TDEE is fitted from your weight trend and intake. The more you log, the truer it gets.' },
-    { n: '3', title: 'Adjust and keep going', text: 'Targets, readiness and forecasts move with you. Streaks and badges keep the habit alive.' },
-  ]
-  return (
-    <section style={{ padding: '0 4vw 64px', maxWidth: 1200, margin: '0 auto' }}>
-      <h2 className="nl-campaign" style={{ fontSize: 'clamp(1.5rem, 3vw, 2rem)', margin: '0 0 28px' }}>How it works</h2>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
-        {steps.map(st => (
-          <div key={st.n} style={{ borderTop: '2px solid color-mix(in srgb, var(--pop-coral) 40%, transparent)', paddingTop: 16 }}>
-            <div style={{ fontFamily: "'Clash Display',sans-serif", fontSize: '2rem', fontWeight: 800, color: '#FF8A3C' }}>{st.n}</div>
-            <div style={{ fontWeight: 800, fontSize: '1.05rem', margin: '8px 0 6px' }}>{st.title}</div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.92rem', lineHeight: 1.6 }}>{st.text}</div>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
+const FEATURE_CHIPS = [
+  { icon: Bot, label: 'AI Coach', cls: 'nl-chip-coral', color: 'var(--pop-coral-deep)' },
+  { icon: UtensilsCrossed, label: 'Meal Logger', cls: 'nl-chip-amber', color: 'var(--pop-amber-deep)' },
+  { icon: Dumbbell, label: 'Workout Plans', cls: 'nl-chip-violet', color: 'var(--pop-violet-deep)' },
+]
 
-function LandingPricing() {
+function LandingChips() {
   return (
-    <section style={{ padding: '0 4vw 64px', maxWidth: 1200, margin: '0 auto' }}>
-      <h2 className="nl-campaign" style={{ fontSize: 'clamp(1.5rem, 3vw, 2rem)', margin: '0 0 28px' }}>Pricing</h2>
-      <div className="nl-glass" style={{ borderRadius: 24, padding: '32px', maxWidth: 560 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-          <span style={{ fontFamily: "'Clash Display',sans-serif", fontSize: '2.6rem', fontWeight: 800 }}>₹0</span>
-          <span style={{ fontWeight: 700 }}>Free — forever</span>
-        </div>
-        <p style={{ color: 'var(--text-muted)', lineHeight: 1.65, margin: '14px 0 0' }}>
-          Every feature on this page: food logging, barcode and photo scan, AI coach and chat,
-          adaptive targets, readiness, workouts, community and recaps. No credit card, no trial
-          that turns into a bill, no paid tier.
-        </p>
-      </div>
+    <section aria-label="What NutriAI does" className="nl-chips">
+      {FEATURE_CHIPS.map(({ icon: Icon, label, cls, color }) => (
+        <span key={label} className={`nl-chip ${cls}`}>
+          <Icon size={18} color={color} aria-hidden="true" />
+          {label}
+        </span>
+      ))}
     </section>
   )
 }
 
 function LandingFooter() {
   return (
-    <footer style={{ borderTop: '1px solid color-mix(in srgb, var(--pop-coral) 12%, transparent)', padding: '32px 4vw 40px', maxWidth: 1200, margin: '0 auto', display: 'flex', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap', alignItems: 'center' }}>
-      <div>
-        <Wordmark size={28} color="var(--text-primary)" />
-        <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: 4 }}>Track nutrition. Predict health. Get fit with AI.</div>
-      </div>
-      <nav style={{ display: 'flex', gap: 20, flexWrap: 'wrap', fontSize: '0.9rem' }}>
-        <a href="/privacy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Privacy</a>
-        <a href="/terms" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Terms</a>
-        <a href="/help" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Help</a>
-        <a href="#top" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Back to top ↑</a>
+    <footer className="nl-footer">
+      <nav aria-label="Legal">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/help">Help</a>
+        <a href="#top">Back to top ↑</a>
       </nav>
+      <p className="nl-footer-tag">Track nutrition. Predict health. Get fit with AI.</p>
     </footer>
   )
 }
 
-/* ── Page composition: landing + sign-in ──────────────────────────────── */
+/* ── Page composition: top bar + hero + sign-in + chips + footer ───────── */
 export default function SignInPage() {
   return (
     <div className="nl-root" id="top">
       <style>{LANDING_CSS}</style>
-      <LandingHero />
-      <LandingFeatures />
-      <LandingHow />
-      <LandingPricing />
-      <AuthChapter />
-      <LandingFooter />
+      <ScenicBackdrop />
+      <div className="nl-page">
+        <header className="nl-topbar">
+          <Wordmark size={36} />
+          <ThemeToggle />
+        </header>
+        <LandingHero />
+        <AuthChapter />
+        <LandingChips />
+        <LandingFooter />
+      </div>
     </div>
   )
 }
