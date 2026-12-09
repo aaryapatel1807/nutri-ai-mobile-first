@@ -3,7 +3,6 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import api, { workouts as workoutsApi, auth } from '../../lib/api'
 import { motion, AnimatePresence } from 'framer-motion'
 import confetti from 'canvas-confetti'
-import useIsMobile from '../../lib/useIsMobile'
 import { getExerciseInfo } from '../../lib/exercise-db'
 import { workoutCalories, nextWeightKg } from '../../lib/workout-energy'
 import { mifflinBmr } from '../../lib/nutrition'
@@ -43,6 +42,14 @@ function epley1RM(weightKg, reps) {
   const r = Number(reps)
   if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(r) || r <= 0) return null
   return Math.round(w * (1 + r / 30) * 2) / 2
+}
+
+// Slice 6 — weight stepper for the per-set rows (mockup 07: − [65 kg] +).
+// Standard 2.5 kg plate jump, floored at 0; an empty field starts at 2.5 kg.
+function stepWeight(current, delta) {
+  const n = Number(current)
+  const base = Number.isFinite(n) ? n : 0
+  return String(Math.max(0, Math.round((base + delta) * 2) / 2))
 }
 
 /** Parse a rep scheme like '6-8', '10/leg', '30 sec', 'flows' → representative rep number */
@@ -333,7 +340,6 @@ const DIFFICULTIES = ['All','Beginner','Intermediate','Advanced']
 const EQUIPMENT = ['All','None','Minimal','Bar','Gym','Mat','Open Space','Bag/Gloves']
 
 export default function WorkoutPage() {
-  const isMobile = useIsMobile()
   const [activeCategory, setActiveCategory] = useState('All')
   const [activeDifficulty, setActiveDifficulty] = useState('All')
   const [activeEquipment, setActiveEquipment] = useState('All')
@@ -858,19 +864,23 @@ export default function WorkoutPage() {
           <AnimatePresence>
             {activeWorkout && (
               <motion.div
+                className="wo-banner"
                 initial={{ opacity:0, y:-30 }}
                 animate={{ opacity:1, y:0 }}
                 exit={{ opacity:0, y:-30 }}
                 style={{
                   ...card, marginBottom:'24px',
-                  background:`linear-gradient(135deg, rgba(12,12,20,0.98), ${activeWorkout.color}10)`,
+                  // Slice 6 — the banner's background is the theme-aware
+                  // glass from ...card (light in Light Mode, charcoal in
+                  // Dark Mode). The old hardcoded near-black gradient made
+                  // the theme-token text on it dark-on-dark in Light Mode.
                   border:`1px solid ${activeWorkout.color}40`,
                   boxShadow:`0 0 80px ${activeWorkout.glow}, 0 8px 40px var(--shadow-color)`,
                   overflow:'visible'
                 }}
               >
                 <div style={{ height:'4px', background:`linear-gradient(90deg,${activeWorkout.color},${activeWorkout.color}60,transparent)` }}/>
-                <div style={{ padding:'28px' }}>
+                <div className="wo-active-pad">
 
                   {/* Top bar */}
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'20px', flexWrap:'wrap', gap:'16px' }}>
@@ -896,7 +906,7 @@ export default function WorkoutPage() {
                       </div>
                     </div>
 
-                    <div style={{ display:'flex', alignItems:'center', gap:'12px' }}>
+                    <div className="wo-banner-stats">
                       {/* Stats */}
                       {[
                         { label:'TIME',     val:fmt(timer),        color:activeWorkout.color },
@@ -914,7 +924,7 @@ export default function WorkoutPage() {
                             fontSize:'1.3rem', fontWeight:800,
                             color:s.color, fontVariantNumeric:'tabular-nums'
                           }}>{s.val}</div>
-                          <div style={{ color:'#4B5563', fontSize:'0.65rem', letterSpacing:'0.05em' }}>{s.label}</div>
+                          <div style={{ color:'var(--text-muted)', fontSize:'0.65rem', letterSpacing:'0.05em' }}>{s.label}</div>
                         </div>
                       ))}
 
@@ -1014,27 +1024,27 @@ export default function WorkoutPage() {
                     )}
                   </AnimatePresence>
 
-                  {/* Exercise grid */}
-                  <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:'10px' }}>
+                  {/* Exercise grid — slice 6: one column on phones (mockup 07:
+                      one active-exercise card, big per-set rows), two on desktop. */}
+                  <div className="wo-ex-grid">
                     {activeWorkout.exercises.map((ex, idx) => {
                       const done    = completedExercises.includes(idx)
                       const current = idx === currentIdx && !done
                       return (
                         <motion.div
                           key={ex.name}
+                          className="wo-ex-card"
                           initial={{ opacity:0, x:-10 }}
                           animate={{ opacity:1, x:0 }}
                           transition={{ delay:idx*0.04 }}
                           style={{
                             padding:'14px 16px', borderRadius:'14px',
                             background: done    ? 'rgba(157, 206, 44,0.08)'
-                              : current ? `${activeWorkout.color}12` 
+                              : current ? `${activeWorkout.color}12`
                               : 'var(--border)',
                             border: done    ? '1px solid rgba(157, 206, 44,0.25)'
-                              : current ? `2px solid ${activeWorkout.color}50` 
+                              : current ? `2px solid ${activeWorkout.color}50`
                               : '1px solid var(--border)',
-                            display:'flex', alignItems:'center',
-                            justifyContent:'space-between', gap:'10px',
                             cursor:'pointer'
                           }}
                           onClick={() => setExpandedExercise(expandedExercise===idx ? null : idx)}
@@ -1076,11 +1086,12 @@ export default function WorkoutPage() {
                                   return v != null && (best == null || v > best) ? v : best
                                 }, null)
                                 const mini = {
-                                  width:'64px', background:'var(--shadow-color)',
-                                  border:'1px solid var(--border)', borderRadius:'8px',
-                                  padding:'4px 8px', color:'var(--text-primary)',
-                                  fontSize:'0.75rem', outline:'none',
-                                  fontVariantNumeric:'tabular-nums'
+                                  width:'64px', minHeight:'48px', boxSizing:'border-box',
+                                  background:'var(--shadow-color)',
+                                  border:'1px solid var(--border)', borderRadius:'10px',
+                                  padding:'10px 8px', color:'var(--text-primary)',
+                                  fontSize:'0.95rem', outline:'none',
+                                  fontVariantNumeric:'tabular-nums', textAlign:'center'
                                 }
                                 return (
                                   <div style={{ marginTop:'8px' }} onClick={e => e.stopPropagation()}>
@@ -1090,20 +1101,34 @@ export default function WorkoutPage() {
                                       </div>
                                     )}
                                     {rows.map((r, si) => (
-                                      <div key={si} style={{ display:'flex', alignItems:'center', gap:'6px', marginBottom:'6px', flexWrap:'wrap' }}>
-                                        <span style={{ color:'var(--text-muted)', fontSize:'0.7rem', width:'34px', flexShrink:0 }}>Set {si + 1}</span>
-                                        <input type="number" min="0" step="0.5" placeholder="kg" aria-label={`${ex.name} set ${si + 1} weight in kg`}
-                                          value={r.weight ?? ''} onChange={e => setRow(si, 'weight', e.target.value)} style={mini} />
-                                        <span style={{ color:'var(--text-muted)', fontSize:'0.75rem' }}>×</span>
-                                        <input type="number" min="0" step="1" placeholder={String(parseReps(ex.reps) || 'reps')} aria-label={`${ex.name} set ${si + 1} reps`}
-                                          value={r.reps ?? ''} onChange={e => setRow(si, 'reps', e.target.value)} style={mini} />
+                                      <div key={si} className="wo-set-row">
+                                        <span className="wo-set-label">Set {si + 1}</span>
+                                        {/* Slice 6 — mockup 07 weight stepper: − [65 kg] +,
+                                            2.5 kg jumps, 48px targets. Same state as typing. */}
+                                        <span className="wo-stepper">
+                                          <button type="button" className="wo-stepper-btn" aria-label={`Decrease weight for ${ex.name} set ${si + 1}`}
+                                            onClick={() => setRow(si, 'weight', stepWeight(r.weight, -2.5))}>−</button>
+                                          <input type="number" min="0" step="0.5" placeholder="kg" aria-label={`${ex.name} set ${si + 1} weight in kg`}
+                                            value={r.weight ?? ''} onChange={e => setRow(si, 'weight', e.target.value)} style={mini} />
+                                          <button type="button" className="wo-stepper-btn" aria-label={`Increase weight for ${ex.name} set ${si + 1}`}
+                                            onClick={() => setRow(si, 'weight', stepWeight(r.weight, 2.5))}>+</button>
+                                        </span>
+                                        {/* Slice 6 — the × reps unit wraps as one
+                                            piece, so the row reads "Set 1 [− 62.5 +]"
+                                            / "× [8]" instead of stranding the reps
+                                            input alone on line 2. */}
+                                        <span className="wo-set-reps">
+                                          <span style={{ color:'var(--text-muted)', fontSize:'0.9rem' }}>×</span>
+                                          <input type="number" min="0" step="1" placeholder={String(parseReps(ex.reps) || 'reps')} aria-label={`${ex.name} set ${si + 1} reps`}
+                                            value={r.reps ?? ''} onChange={e => setRow(si, 'reps', e.target.value)} style={mini} />
+                                        </span>
                                         {rows.length > 1 && (
-                                          <button onClick={() => removeSet(si)} aria-label={`Remove set ${si + 1}`} style={{ background:'none', border:'none', color:'var(--text-muted)', cursor:'pointer', fontSize:'0.8rem', padding:'2px 6px' }}>✕</button>
+                                          <button type="button" className="wo-set-remove" onClick={() => removeSet(si)} aria-label={`Remove set ${si + 1}`}>✕</button>
                                         )}
                                       </div>
                                     ))}
                                     <div style={{ display:'flex', alignItems:'center', gap:'8px', flexWrap:'wrap' }}>
-                                      <button onClick={addSet} style={{ background:'var(--border)', border:'1px solid var(--border)', borderRadius:'8px', padding:'4px 10px', color:'var(--text-muted)', cursor:'pointer', fontSize:'0.72rem', fontWeight:600 }}>+ Add set</button>
+                                      <button type="button" className="wo-add-set" onClick={addSet}>+ Add set</button>
                                       {bestOneRM != null && (
                                         <span style={{
                                           background:'rgba(122,168,30,0.12)', border:'1px solid rgba(122,168,30,0.35)',
@@ -1177,6 +1202,7 @@ export default function WorkoutPage() {
                           </div>
                           {!done && (
                             <button
+                              className="wo-ex-done"
                               onClick={(e) => { e.stopPropagation(); doneExercise(idx, ex.rest) }}
                               style={{
                                 background: current
@@ -1193,22 +1219,47 @@ export default function WorkoutPage() {
                       )
                     })}
                   </div>
+                  {/* Slice 6 — spacer so the fixed Log bar never covers the last card. */}
+                  <div aria-hidden="true" className="wo-logbar-spacer" />
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
 
+          {/* Slice 6 — sticky "Log set" bar (mockup 07): the current exercise's
+              log action at thumb reach, above the bottom nav, while a workout
+              is live. Same handlers as the per-card ✓ Done / top Finish
+              buttons — no new save path. Rendered outside the banner's
+              motion.div so no ancestor transform breaks position:fixed. */}
+          {activeWorkout && (() => {
+            const firstUndone = activeWorkout.exercises.findIndex((_, i) => !completedExercises.includes(i))
+            const allDone = firstUndone === -1
+            const currentEx = allDone ? null : activeWorkout.exercises[firstUndone]
+            return (
+              <div className="wo-logbar" role="region" aria-label="Log current exercise">
+                <button type="button" className="wo-logbar-btn" disabled={finishing}
+                  onClick={allDone ? finishWorkout : () => doneExercise(firstUndone, currentEx.rest)}>
+                  {allDone
+                    ? (finishing ? 'Saving…' : finishArmed ? 'Tap again to finish' : '✓ Finish workout')
+                    : `✓ Log ${currentEx.name}`}
+                </button>
+                <div className="wo-logbar-sub">{completedExercises.length}/{activeWorkout.exercises.length} exercises done · {fmt(timer)}</div>
+              </div>
+            )
+          })()}
+
           {/* ═══ HEADER ═══ */}
           <motion.div
+            className="wo-header"
             initial={{ opacity:0, y:-20 }}
             animate={{ opacity:1, y:0 }}
             style={{ marginBottom:'28px' }}
           >
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', flexWrap:'wrap', gap:'16px', marginBottom:'20px' }}>
               <div>
-                <h1 style={{
+                <h1 className="wo-title" style={{
                   fontFamily:"'Clash Display',sans-serif",
-                  fontSize:'2.4rem', fontWeight:800,
+                  fontWeight:800,
                   margin:0, marginBottom:'6px',
                   background:'linear-gradient(135deg,var(--text-primary) 0%,#7B61FF 60%,#9DCE2C 100%)',
                   WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent'
@@ -1235,14 +1286,14 @@ export default function WorkoutPage() {
                   }}>
                     <div style={{ fontSize:'1.3rem', marginBottom:'4px' }}>{s.icon}</div>
                     <div style={{ color:s.color, fontWeight:700, fontSize:'0.85rem' }}>{s.val}</div>
-                    <div style={{ color:'#4B5563', fontSize:'0.7rem', marginTop:'2px' }}>{s.label}</div>
+                    <div style={{ color:'var(--text-muted)', fontSize:'0.7rem', marginTop:'2px' }}>{s.label}</div>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* TABS */}
-            <div style={{ display:'flex', gap:'8px', flexWrap:'wrap' }}>
+            <div className="wo-tabs" style={{ display:'flex', gap:'8px', flexWrap:'wrap' }}>
               {[
                 { id:'workouts',  label:'🏋️ Workouts',    count:WORKOUTS.length },
                 { id:'weekly',    label:'📅 Weekly Plan',  count:7 },
@@ -1253,6 +1304,7 @@ export default function WorkoutPage() {
               ].map(tab => (
                 <motion.button
                   key={tab.id}
+                  className="wo-tab"
                   whileHover={{ scale:1.03 }}
                   whileTap={{ scale:0.97 }}
                   onClick={() => setActiveTab(tab.id)}
@@ -1270,7 +1322,7 @@ export default function WorkoutPage() {
                   }}
                 >
                   {tab.label}
-                  {tab.count && (
+                  {tab.count != null && (
                     <span style={{
                       background: activeTab===tab.id ? 'var(--track)' : 'var(--border)',
                       borderRadius:'99px', padding:'1px 8px',
@@ -1284,6 +1336,7 @@ export default function WorkoutPage() {
             {/* Utility buttons */}
             <div style={{ display:'flex', gap:'8px', flexWrap:'wrap', marginTop:'10px' }}>
               <motion.button
+                className="wo-util-btn"
                 whileHover={{ scale:1.03 }}
                 whileTap={{ scale:0.97 }}
                 onClick={() => setShowPlateCalc(true)}
@@ -1296,6 +1349,7 @@ export default function WorkoutPage() {
                 }}
               >🏋️ Plate Calc</motion.button>
               <motion.button
+                className="wo-util-btn"
                 whileHover={{ scale:1.03 }}
                 whileTap={{ scale:0.97 }}
                 onClick={() => { window.location.href = '/recap' }}
@@ -1356,10 +1410,11 @@ export default function WorkoutPage() {
                 <div style={{ marginBottom:'24px', display:'flex', flexDirection:'column', gap:'10px' }}>
                   {/* Category */}
                   <div style={{ display:'flex', gap:'8px', flexWrap:'wrap', alignItems:'center' }}>
-                    <span style={{ color:'#4B5563', fontSize:'0.75rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', minWidth:'70px' }}>Category</span>
+                    <span style={{ color:'var(--text-muted)', fontSize:'0.75rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', minWidth:'70px' }}>Category</span>
                     {CATEGORIES.map(c => (
                       <motion.button
                         key={c}
+                        className="wo-filter-pill"
                         whileHover={{ scale:1.05 }}
                         whileTap={{ scale:0.95 }}
                         onClick={() => setActiveCategory(c)}
@@ -1377,13 +1432,14 @@ export default function WorkoutPage() {
 
                   {/* Difficulty */}
                   <div style={{ display:'flex', gap:'8px', flexWrap:'wrap', alignItems:'center' }}>
-                    <span style={{ color:'#4B5563', fontSize:'0.75rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', minWidth:'70px' }}>Level</span>
+                    <span style={{ color:'var(--text-muted)', fontSize:'0.75rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', minWidth:'70px' }}>Level</span>
                     {DIFFICULTIES.map(d => {
                       const dc = d==='Beginner' ? '#9DCE2C' : d==='Intermediate' ? '#FFD700' : d==='Advanced' ? '#7AA81E' : 'var(--text-muted)'
                       const active = activeDifficulty===d
                       return (
                         <motion.button
                           key={d}
+                          className="wo-filter-pill"
                           whileHover={{ scale:1.05 }}
                           whileTap={{ scale:0.95 }}
                           onClick={() => setActiveDifficulty(d)}
@@ -1401,10 +1457,11 @@ export default function WorkoutPage() {
 
                   {/* Equipment */}
                   <div style={{ display:'flex', gap:'8px', flexWrap:'wrap', alignItems:'center' }}>
-                    <span style={{ color:'#4B5563', fontSize:'0.75rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', minWidth:'70px' }}>Equipment</span>
+                    <span style={{ color:'var(--text-muted)', fontSize:'0.75rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', minWidth:'70px' }}>Equipment</span>
                     {EQUIPMENT.map(eq => (
                       <motion.button
                         key={eq}
+                        className="wo-filter-pill"
                         whileHover={{ scale:1.05 }}
                         whileTap={{ scale:0.95 }}
                         onClick={() => setActiveEquipment(eq)}
@@ -1521,7 +1578,7 @@ export default function WorkoutPage() {
                               border:'1px solid var(--border)'
                             }}>
                               <div style={{ color:s.color, fontWeight:700, fontSize:'0.85rem' }}>{s.val}</div>
-                              <div style={{ color:'#374151', fontSize:'0.65rem', marginTop:'1px' }}>{s.label}</div>
+                              <div style={{ color:'var(--text-muted)', fontSize:'0.65rem', marginTop:'1px' }}>{s.label}</div>
                             </div>
                           ))}
                         </div>
@@ -1552,12 +1609,14 @@ export default function WorkoutPage() {
               >
                 {/* Turn 19 — this week, for real: Mon–Sun from the user's
                     logged sessions. The old grid was hardcoded (Mon–Wed
-                    'done' for everyone). */}
-                <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:'12px', marginBottom:'24px' }}>
+                    'done' for everyone). Slice 6: horizontal-scroll strip
+                    on phones (mockup 07) instead of the cramped 7-column
+                    squeeze; the 7-column grid returns on desktop. */}
+                <div className="wo-week-strip">
                   {currentWeek.map((day, i) => {
                     const statusColor = day.status==='done' ? '#9DCE2C'
                       : day.status==='active' ? '#7B61FF'
-                      : day.status==='rest' ? '#4B5563'
+                      : day.status==='rest' ? 'var(--text-muted)'
                       : 'var(--text-muted)'
                     const statusBg = day.status==='done' ? 'rgba(157, 206, 44,0.08)'
                       : day.status==='active' ? 'rgba(123,97,255,0.15)'
@@ -1566,6 +1625,7 @@ export default function WorkoutPage() {
                     return (
                       <motion.div
                         key={day.day}
+                        className="wo-week-day"
                         initial={{ opacity:0, y:20 }}
                         animate={{ opacity:1, y:0 }}
                         transition={{ delay:i*0.07 }}
@@ -1616,7 +1676,7 @@ export default function WorkoutPage() {
                 </div>
 
                 {/* Weekly summary */}
-                <div style={{ display:'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap:'16px' }}>
+                <div className="wo-grid-2-4">
                   {[
                     { label:'Sessions Completed', val:`${weeklySummary.sessions}`, icon:'✅', color:'#9DCE2C', desc:'last 7 days' },
                     { label:'Total Calories',      val:weeklySummary.kcal.toLocaleString('en-GB'), icon:'🔥', color:'#FF6B5E', desc:'kcal burned (MET est.)' },
@@ -1773,7 +1833,7 @@ export default function WorkoutPage() {
                     <h3 style={{ fontFamily:"'Clash Display',sans-serif", color:'var(--text-primary)', fontSize:'1.1rem', marginBottom:'16px', fontWeight:700 }}>
                       🏆 Your Logged PRs <span style={{ color:'var(--text-muted)', fontSize:'0.75rem', fontWeight:400 }}>(est. 1RM from finished workouts)</span>
                     </h3>
-                    <div style={{ display:'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap:'16px' }}>
+                    <div className="wo-grid-2-4">
                       {Object.entries(realPRs).map(([name, pr], i) => (
                         <motion.div
                           key={name}
@@ -1856,7 +1916,7 @@ export default function WorkoutPage() {
                   <MuscleBodyMap />
                 </div>
 
-                <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '2fr 1fr', gap:'20px', marginBottom:'20px' }}>
+                <div className="wo-progress-grid">
 
                   {/* Volume chart */}
                   <div style={{ ...card, padding:'28px' }}>
@@ -1893,7 +1953,7 @@ export default function WorkoutPage() {
                                 boxShadow: i===7 ? '0 0 20px rgba(157, 206, 44,0.4)' : 'none'
                               }}
                             />
-                            <div style={{ color:'#4B5563', fontSize:'0.65rem', marginTop:'4px' }}>{d.week}</div>
+                            <div style={{ color:'var(--text-muted)', fontSize:'0.65rem', marginTop:'4px' }}>{d.week}</div>
                           </div>
                         )
                       })}
@@ -1948,14 +2008,14 @@ export default function WorkoutPage() {
                     📅 Training Frequency — Last 12 Weeks
                   </h3>
                   {myWorkouts.length === 0 && (
-                    <div style={{ color:'var(--text-muted)', fontSize:'0.85rem', textAlign:'center', padding:'12px', gridColumn:'1 / -1' }}>
+                    <div className="wo-heatmap-empty" style={{ color:'var(--text-muted)', fontSize:'0.85rem', textAlign:'center', padding:'12px' }}>
                       No workouts logged yet — finish a workout and it will appear here 💪
                     </div>
                   )}
-                  <div style={{ display:'grid', gridTemplateColumns:'repeat(12,1fr)', gap:'8px' }}>
+                  <div className="wo-heatmap">
                     {heatmapGrid.map((week, wi) => (
-                      <div key={wi}>
-                        <div style={{ color:'#4B5563', fontSize:'0.65rem', marginBottom:'6px', textAlign:'center' }}>W{wi+1}</div>
+                      <div key={wi} className="wo-heatmap-week">
+                        <div style={{ color:'var(--text-muted)', fontSize:'0.65rem', marginBottom:'6px', textAlign:'center' }}>W{wi+1}</div>
                         <div style={{ display:'flex', flexDirection:'column', gap:'4px' }}>
                           {week.map((cell, di) => {
                             const intensity = Math.min(1, cell.sessions / 2)
@@ -2015,6 +2075,7 @@ export default function WorkoutPage() {
               onClick={e => e.target===e.currentTarget && setSelected(null)}
             >
               <motion.div
+                className="wo-modal-dark"
                 initial={{ scale:0.8, opacity:0, y:60 }}
                 animate={{ scale:1, opacity:1, y:0 }}
                 exit={{ scale:0.8, opacity:0, y:60 }}
@@ -2022,7 +2083,6 @@ export default function WorkoutPage() {
                 style={{
                   width:'100%', maxWidth:'780px',
                   maxHeight:'90vh', overflowY:'auto',
-                  background:'rgba(10,10,18,0.99)',
                   backdropFilter:'blur(60px)',
                   border:`1px solid ${selected.color}35`,
                   borderRadius:'32px',
@@ -2031,7 +2091,7 @@ export default function WorkoutPage() {
               >
                 <div style={{ height:'4px', background:`linear-gradient(90deg,${selected.color},${selected.color}60,transparent)`, borderRadius:'32px 32px 0 0' }}/>
 
-                <div style={{ padding:'36px' }}>
+                <div className="wo-modal-pad">
                   {/* Header */}
                   <div style={{ display:'flex', justifyContent:'space-between', marginBottom:'28px' }}>
                     <div style={{ display:'flex', alignItems:'center', gap:'18px' }}>
@@ -2079,7 +2139,7 @@ export default function WorkoutPage() {
                   </div>
 
                   {/* Stats */}
-                  <div style={{ display:'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(5,1fr)', gap:'12px', marginBottom:'32px' }}>
+                  <div className="wo-modal-stats">
                     {[
                       { label:'Duration',  val:selected.duration,         unit:'min',     color:selected.color, icon:'⏱' },
                       { label:'Calories (est.)',  val:kcalFor(selected),   unit:'kcal',    color:'#7AA81E',       icon:'🔥' },
@@ -2131,7 +2191,7 @@ export default function WorkoutPage() {
                       animate={{ opacity:1, x:0 }}
                       transition={{ delay:i*0.05 }}
                       style={{
-                        display:'flex', alignItems:'center',
+                        display:'flex', alignItems:'center', flexWrap:'wrap',
                         gap:'14px', padding:'14px 18px', marginBottom:'8px',
                         background:'var(--border)',
                         borderRadius:'14px',
@@ -2173,7 +2233,7 @@ export default function WorkoutPage() {
                                   est. 1RM {oneRM} kg{reps ? ` @ ${reps} reps` : ''}
                                 </span>
                               ) : (
-                                <span style={{ color:'#4B5563', fontSize:'0.68rem' }}>Enter weight for 1RM estimate</span>
+                                <span style={{ color:'var(--text-muted)', fontSize:'0.68rem' }}>Enter weight for 1RM estimate</span>
                               )}
                             </div>
                           )
@@ -2187,7 +2247,7 @@ export default function WorkoutPage() {
                         ].map(s => (
                           <div key={s.label}>
                             <div style={{ color:s.color, fontWeight:700, fontSize:'0.88rem' }}>{s.val}</div>
-                            <div style={{ color:'#4B5563', fontSize:'0.65rem' }}>{s.label}</div>
+                            <div style={{ color:'var(--text-muted)', fontSize:'0.65rem' }}>{s.label}</div>
                           </div>
                         ))}
                       </div>
@@ -2236,13 +2296,13 @@ export default function WorkoutPage() {
               padding:'0 16px', boxSizing:'border-box'
             }}>
             <motion.div
+              className="wo-pr-banner"
               initial={{ opacity:0, y:-60, scale:0.9 }}
               animate={{ opacity:1, y:0, scale:1 }}
               exit={{ opacity:0, y:-60, scale:0.9 }}
               transition={{ type:'spring', stiffness:260, damping:20 }}
               style={{
                 maxWidth:'560px', width:'100%', pointerEvents:'auto',
-                background:'linear-gradient(135deg, rgba(20,16,10,0.98), rgba(60,40,8,0.98))',
                 border:'1px solid rgba(122,168,30,0.55)',
                 borderRadius:'20px', padding:'18px 26px',
                 boxShadow:'0 0 60px rgba(122,168,30,0.45), 0 20px 60px var(--shadow-color)',
@@ -2299,13 +2359,13 @@ export default function WorkoutPage() {
                 onClick={e => e.target === e.currentTarget && setShowPlateCalc(false)}
               >
                 <motion.div
+                  className="wo-modal-dark"
                   initial={{ scale:0.85, opacity:0, y:40 }}
                   animate={{ scale:1, opacity:1, y:0 }}
                   exit={{ scale:0.85, opacity:0, y:40 }}
                   transition={{ type:'spring', stiffness:280, damping:24 }}
                   style={{
                     width:'100%', maxWidth:'560px',
-                    background:'rgba(10,10,18,0.99)',
                     border:'1px solid rgba(122,168,30,0.3)',
                     borderRadius:'28px', padding:'32px',
                     boxShadow:'0 40px 100px var(--shadow-color), 0 0 60px rgba(122,168,30,0.15)'
@@ -2387,7 +2447,7 @@ export default function WorkoutPage() {
                         {/* bar sleeve */}
                         <div style={{
                           width:'70px', height:'14px', borderRadius:'7px',
-                          background:'linear-gradient(180deg,#9CA3AF,#4B5563)',
+                          background:'linear-gradient(180deg,#9CA3AF,var(--text-muted))',
                           marginLeft:'4px'
                         }} />
                       </div>
