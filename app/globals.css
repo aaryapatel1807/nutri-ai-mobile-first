@@ -439,10 +439,89 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
 }
 .mobile-bottom-nav a {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 6px 0 4px; color: var(--text-muted); text-decoration: none;
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 48px; padding: 6px 0 4px; color: var(--text-muted); text-decoration: none;
   font-size: 0.65rem; font-weight: 600; line-height: 1.2; min-width: 0;
 }
 .mobile-bottom-nav a[data-active="true"] { color: var(--accent-deep); }
 .mobile-bottom-nav a svg { width: 22px; height: 22px; }
+/* ─── Trial slice 3: raised centre "+" Log button (mockup 04, PLAN §3).
+       One tap to /meal-logger — the most-used phone action (audit pain
+       point 5). The 56px gradient circle sits proud of the bar; the
+       "Log" label stays in the nav flow below it. ─── */
+.mobile-bottom-nav a.mbn-log { overflow: visible; }
+.mobile-bottom-nav .mbn-log-btn {
+  width: 56px; height: 56px; margin-top: -30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  background: linear-gradient(135deg, #15B2CF, #7B61FF);
+  color: #fff; border: 3px solid var(--bg-primary);
+  box-shadow: 0 8px 20px rgba(21, 178, 207, 0.45), 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.mobile-bottom-nav .mbn-log-btn svg { width: 26px; height: 26px; }
+.mobile-bottom-nav a.mbn-log[data-active="true"] { color: var(--accent-deep); }
 @media (min-width: 769px) { .mobile-bottom-nav { display: none; } }
+
+/* ─── Trial slice 3: the Navbar title greeting ("Good Morning, Aarya 👋")
+       is hidden on mobile — the dashboard page header is the one greeting
+       (audit pain point 2). Desktop keeps the navbar greeting + AI tip. ─── */
+@media (max-width: 768px) { .navbar-greeting { display: none; } }
+
+/* ─── Trial slice 3: PageWrapper frame (no useIsMobile ternaries).
+       Mobile base: 64px top clearance for the Navbar, 96px bottom clearance
+       for the fixed bottom nav (its raised centre "+" Log button stands ~30px
+       proud of the bar). Desktop (min-width 769px): 80px top, no bottom
+       clearance, and the 260px sidebar offset unless the sidebar is collapsed
+       (data-collapsed, a prop — not a viewport question). ─── */
+.pw-root { padding: 64px 0 96px; min-height: 100vh; width: 100%; display: flex; flex-direction: column; position: relative; z-index: 1; background: var(--bg-primary); box-sizing: border-box; transition: padding-left 0.3s ease; }
+.pw-inner { padding: 16px; flex: 1; width: 100%; max-width: 1600px; margin: 0 auto; box-sizing: border-box; }
+@media (min-width: 769px) {
+  .pw-root { padding-top: 80px; padding-bottom: 0; }
+  .pw-root[data-collapsed="false"] { padding-left: 260px; }
+  .pw-inner { padding: 32px; }
+}
+
+/* ─── Trial slice 3: dashboard mobile-first (mockup 04, PLAN §4 row 04).
+       Phone base (390px), min-width enhancements only. No isMobile ternaries.
+       Lives here (not a <style> tag in the page) so the CSS text never
+       mismatches between server and client render — a <style> tag's text is
+       HTML-escaped on the server and raw on the client, which React flags
+       as a hydration error (the pre-existing slice-1 landing warning).
+       Grid children get min-width: 0: a 1fr track's automatic minimum is its
+       content's min-content width, and the Weight card's Log Weight input
+       (default size=20) blew the 2-col stats grid 25px past the viewport. ─── */
+.db-root { width:100%; margin:0; padding:0 4px; position:relative; z-index:1; }
+@media (min-width:769px) { .db-root { padding:0 8px; } }
+/* Header — one greeting only, full --text-primary contrast, NO entrance
+   fade on the greeting text (audit pain point 2: the old opacity 0 → 1
+   fade + frost veil washed it out in Light Mode). In-flow + z-index 1 so
+   the fixed ScenicBackdrop veil never sits over it (slice-2 lesson). */
+.db-header { position:relative; z-index:1; display:flex; align-items:center; gap:16px; margin-bottom:22px; flex-wrap:wrap; }
+.db-header-greeting { flex:1 1 220px; min-width:0; }
+.db-greeting { font-family:'Clash Display',sans-serif; font-size:1.6rem; font-weight:700; color:var(--text-primary); margin:0; letter-spacing:-0.01em; overflow-wrap:break-word; }
+.db-date { color:var(--text-muted); font-size:0.9rem; margin:4px 0 0; font-family:'Satoshi',sans-serif; }
+.db-search { position:relative; flex:1 1 100%; }
+@media (min-width:769px) { .db-greeting { font-size:2rem; } .db-search { flex:0 1 340px; } }
+/* Hero — calorie ring + macro bars in one card (mockup 04). Stacked on
+   phones, ring left / macros right on desktop. */
+.db-hero { margin-bottom:16px; padding:22px; display:flex; flex-direction:column; align-items:center; gap:20px; }
+.db-hero-ring { display:flex; flex-direction:column; align-items:center; gap:8px; flex-shrink:0; }
+.db-hero-macros { width:100%; min-width:0; }
+@media (min-width:769px) { .db-hero { flex-direction:row; align-items:center; gap:32px; padding:28px; } .db-hero-macros { flex:1; } }
+/* Stats — 2x2 compact cards on phones (mockup 04), 4 across on desktop. */
+.db-stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+.db-stats > * { min-width:0; }
+.db-stat { padding:16px; display:flex; flex-direction:column; }
+@media (min-width:769px) { .db-stats { grid-template-columns:repeat(4,1fr); gap:16px; } .db-stat { padding:20px; } }
+/* Today's meals — 1 column on phones, 3 across on desktop. */
+.db-meals { margin-bottom:16px; }
+.db-meals-grid { display:grid; grid-template-columns:1fr; gap:12px; }
+.db-meals-grid > * { min-width:0; }
+@media (min-width:769px) { .db-meals-grid { grid-template-columns:repeat(3,1fr); } }
+/* Main + rail — single column on phones, rail on desktop. */
+.db-main { display:grid; grid-template-columns:1fr; gap:16px; margin-bottom:16px; align-items:start; }
+.db-main > * { min-width:0; }
+@media (min-width:769px) { .db-main { grid-template-columns:1fr 330px; } }
+/* Workout hero split — stacked on phones, side by side on desktop. */
+.db-workout-split { display:grid; grid-template-columns:1fr; gap:16px; }
+.db-workout-split > * { min-width:0; }
+@media (min-width:769px) { .db-workout-split { grid-template-columns:1.15fr 1fr; } }

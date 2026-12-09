@@ -1,15 +1,14 @@
 'use client'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, Cell } from 'recharts'
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import {
-  Flame, Moon, Droplets, Search, Bell, ChevronDown, ChevronLeft, ChevronRight,
-  Dumbbell, Sparkles, CalendarDays, ArrowRight, ArrowUpRight, Zap, Target, TrendingUp, Scale
+  Moon, Droplets, Search, Bell, ChevronDown, ChevronLeft, ChevronRight,
+  Dumbbell, ArrowRight, ArrowUpRight, Zap, Target, TrendingUp, Scale
 } from 'lucide-react'
 import CountUp from 'react-countup'
 import api, { auth, getCurrentUser, getTodayNutrition, getWeeklyNutrition, getUserXP, badges, isDemoUser } from '../../lib/api'
 import { searchFoods } from '../../lib/foods-db'
-import useIsMobile from '../../lib/useIsMobile'
 import ScenicBackdrop from '@/components/shared/ScenicBackdrop'
 import LogWeight from '@/components/shared/LogWeight'
 
@@ -54,7 +53,6 @@ function ageFromDob(dob) {
 }
 
 export default function Dashboard() {
-  const isMobile = useIsMobile()
   // ── all hooks at the top (never below early returns) ──
   const [user, setUser] = useState({ name: 'Loading...' })
   const [profile, setProfile] = useState(null)
@@ -283,6 +281,20 @@ export default function Dashboard() {
   const prevWeight = weightSorted.length > 1 ? weightSorted[weightSorted.length - 2] : null
   const weightDelta = latestWeight && prevWeight ? (Number(latestWeight.weight) - Number(prevWeight.weight)) : null
   const last7Weights = weightSorted.slice(-7)
+  // Weight sparkline points (last 7 logs). A thin line + dots — never a
+  // solid block: the old recharts BarChart rendered one wide teal bar
+  // (full-width, near-full-height, domain from 0) for a single weigh-in,
+  // which read as a solid teal block at the top of the card (audit nit 10).
+  const weightSpark = useMemo(() => {
+    const pts = last7Weights.map(l => Number(l.weight) || 0).filter(Boolean)
+    if (pts.length === 0) return null
+    const min = Math.min(...pts), max = Math.max(...pts)
+    const span = (max - min) || 1
+    return pts.map((w, i) => ({
+      x: pts.length === 1 ? 50 : (i / (pts.length - 1)) * 100,
+      y: 46 - ((w - min) / span) * 36,
+    }))
+  }, [last7Weights])
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -391,9 +403,10 @@ export default function Dashboard() {
   }
 
   const ringC = 2 * Math.PI * 30
+  const heroRingC = 2 * Math.PI * 84
 
   return (
-    <div style={{ width: '100%', margin: 0, padding: isMobile ? '0 4px' : '0 8px', position: 'relative', zIndex: 1 }}>
+    <div className="db-root">
 
       {/* ═══ FROSTED SCENIC BACKDROP — shared component, same on every page ═══ */}
       <ScenicBackdrop />
@@ -429,22 +442,22 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* ═══ HEADER ═══ */}
-      <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}
-        style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '22px', flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-          <h1 style={{ fontFamily: "'Clash Display',sans-serif", fontSize: isMobile ? '1.6rem' : '2rem',
-            fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em',
-            overflowWrap: 'break-word' }}>
+      {/* ═══ HEADER — one greeting only (mockup 04). Plain div, no motion
+          fade: the greeting text must be legible at full --text-primary
+          contrast from the first paint. The Navbar title greeting is hidden
+          on mobile, so this is the only greeting on the page. ═══ */}
+      <div className="db-header">
+        <div className="db-header-greeting">
+          <h1 className="db-greeting">
             {getGreeting()}, {user.name?.split(' ')[0] || 'there'} 👋
           </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: '4px 0 0', fontFamily: "'Satoshi',sans-serif" }}>
+          <p className="db-date">
             {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · Let's do some workout today
           </p>
         </div>
 
         {/* search */}
-        <div ref={searchRef} style={{ position: 'relative', flex: isMobile ? '1 1 100%' : '0 1 340px' }}>
+        <div ref={searchRef} className="db-search">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', ...glass, borderRadius: '99px', padding: '10px 18px' }}>
             <Search size={17} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
             <input value={query} onChange={e => setQuery(e.target.value)} onFocus={() => setSearchFocus(true)}
@@ -539,81 +552,128 @@ export default function Dashboard() {
             <ChevronDown size={15} style={{ color: 'var(--text-muted)' }} />
           </motion.button>
         </div>
-      </motion.div>
+      </div>
 
-      {/* ═══ KPI CARDS ═══ */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(5, 1fr)', gap: '16px', marginBottom: '16px' }}>
-
-        {/* Calories */}
-        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}
-          style={{ ...glass, padding: '20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
-            <span style={iconTile('rgba(255, 107, 94,0.16)', '#FF6B5E')}><Flame size={19} /></span>
-            <span style={cardTitle}>Calories</span>
-          </div>
-          {/* Turn 15: was a 7-bar mini chart (solid rectangles). Now a real
-              progress ring — calories eaten vs goal — matching the Day Score
-              ring in the next card. */}
-          <div style={{ height: '52px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="52" height="52" viewBox="0 0 72 72" role="img" aria-label={`Calories ${cals} of ${goalCals || 0} goal`}>
-              <circle cx="36" cy="36" r="30" fill="none" stroke="var(--track)" strokeWidth="8" />
-              <motion.circle cx="36" cy="36" r="30" fill="none" stroke="#FF6B5E" strokeWidth="8" strokeLinecap="round"
-                transform="rotate(-90 36 36)"
-                initial={{ strokeDasharray: `0 ${ringC}` }}
-                animate={{ strokeDasharray: `${Math.min(1, goalCals ? cals / goalCals : 0) * ringC} ${ringC}` }}
+      {/* ═══ HERO — calorie ring + macro bars in one card (mockup 04) ═══ */}
+      <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}
+        className="db-hero" style={glass}>
+        <div className="db-hero-ring">
+          <div style={{ position: 'relative', width: '180px', height: '180px' }}>
+            <svg width="180" height="180" viewBox="0 0 200 200" role="img" aria-label={`Calories ${cals} of ${goalCals || 0} goal`}>
+              <defs>
+                <linearGradient id="heroRingGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#15B2CF" />
+                  <stop offset="55%" stopColor="#FFB020" />
+                  <stop offset="100%" stopColor="#FF6B5E" />
+                </linearGradient>
+              </defs>
+              <circle cx="100" cy="100" r="84" fill="none" stroke="var(--track)" strokeWidth="12" />
+              <motion.circle cx="100" cy="100" r="84" fill="none" stroke="url(#heroRingGrad)" strokeWidth="12" strokeLinecap="round"
+                transform="rotate(-90 100 100)"
+                initial={{ strokeDasharray: `0 ${heroRingC}` }}
+                animate={{ strokeDasharray: `${Math.min(1, goalCals ? cals / goalCals : 0) * heroRingC} ${heroRingC}` }}
                 transition={{ duration: 1.6, ease: 'easeOut' }} />
-              <text x="36" y="41" textAnchor="middle" fill="var(--text-primary)" fontSize="15" fontWeight="700"
-                fontFamily="'Clash Display',sans-serif">{goalCals ? `${Math.round((cals / goalCals) * 100)}%` : '–'}</text>
             </svg>
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+              <div style={{ fontFamily: "'Clash Display',sans-serif", fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
+                <CountUp end={cals} duration={1.2} separator="," />{goalCals ? ` / ${goalCals.toLocaleString('en-GB')}` : ''}
+              </div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>kcal</div>
+            </div>
           </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: 700, color: '#FF6B5E', fontFamily: "'Clash Display',sans-serif", fontVariantNumeric: 'tabular-nums' }}>
-            <CountUp end={cals} duration={1.2} separator="," /> <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>Kcal</span>
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+            {goalCals ? `of ${goalCals.toLocaleString('en-GB')} kcal goal` : 'No calorie goal set yet — finish onboarding to get one'}
           </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>of {goalCals ? `${goalCals.toLocaleString('en-GB')} goal` : 'no goal set yet'}</div>
           {sectionErrors.nutrition && (
-            <div style={{ marginTop: '10px', fontSize: '0.75rem', color: '#FF6B5E' }}>
+            <div style={{ fontSize: '0.75rem', color: '#FF6B5E', textAlign: 'center' }}>
               {sectionErrors.nutrition}{' '}
               <button onClick={retryNutrition} style={{ background: 'none', border: 'none', color: '#FF6B5E', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>Retry</button>
             </div>
           )}
-        </motion.div>
+        </div>
+        <div className="db-hero-macros">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+            <span style={cardTitle}>Today's Macros</span>
+            <Dumbbell size={16} style={{ color: 'var(--text-muted)' }} />
+          </div>
+          {[
+            { label: 'Protein', val: protein, goal: proteinGoal, color: '#15B2CF', unit: 'g' },
+            { label: 'Carbs', val: todayNutrition?.carbs || 0, goal: stats?.carbGoal ?? null, color: '#FFB020', unit: 'g' },
+            { label: 'Fat', val: todayNutrition?.fat || 0, goal: stats?.fatGoal ?? null, color: '#7B61FF', unit: 'g' },
+          ].map(m => (
+            <div key={m.label} style={{ marginBottom: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <span style={{ color: 'var(--text-primary)', fontSize: '0.85rem', fontWeight: 600 }}>{m.label}</span>
+                <span style={{ color: m.color, fontSize: '0.85rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                  {m.val}{m.unit} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>/ {m.goal ? `${m.goal}${m.unit}` : '—'}</span>
+                </span>
+              </div>
+              <div style={{ height: '8px', background: 'var(--track)', borderRadius: '99px', overflow: 'hidden' }}>
+                <motion.div initial={{ width: 0 }} animate={{ width: `${m.goal ? Math.min(100, (m.val / m.goal) * 100) : 0}%` }}
+                  transition={{ duration: 1, delay: 0.5 }}
+                  style={{ height: '100%', background: m.color, borderRadius: '99px', boxShadow: `0 0 10px ${m.color}55` }} />
+              </div>
+            </div>
+          ))}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', padding: '10px 14px',
+            borderRadius: '14px', background: 'rgba(21, 178, 207,0.08)', border: '1px solid rgba(21, 178, 207,0.18)' }}>
+            <TrendingUp size={15} style={{ color: '#15B2CF', flexShrink: 0 }} />
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+              {!goalCals
+                ? <>Finish onboarding to get your personal calorie goal.</>
+                : cals < goalCals
+                  ? <><b style={{ color: '#15B2CF' }}>{Math.round(goalCals - cals).toLocaleString('en-GB')} kcal</b> left — a healthy snack fits your goal.</>
+                  : <>Daily calorie goal reached — nice work.</>}
+            </span>
+          </div>
+        </div>
+      </motion.div>
 
-        {/* Day Score */}
+      {/* ═══ STATS — 2x2 compact cards on phones (mockup 04), 4 across on
+          desktop. Same data, same actions, same retry paths as before. ═══ */}
+      <div className="db-stats">
+
+        {/* Water */}
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.07 }}
-          style={{ ...glass, padding: '20px' }}>
+          className="db-stat" style={glass}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
-            <span style={iconTile('rgba(123, 97, 255,0.15)', '#7B61FF')}><Target size={19} /></span>
-            <span style={cardTitle}>Day Score</span>
+            <span style={iconTile('rgba(6,182,212,0.15)', '#06B6D4')}><Droplets size={19} /></span>
+            <span style={cardTitle}>Water</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '52px', marginBottom: '8px' }}>
-            <svg width="64" height="64" viewBox="0 0 72 72">
-              <circle cx="36" cy="36" r="30" fill="none" stroke="var(--track)" strokeWidth="8" />
-              <motion.circle cx="36" cy="36" r="30" fill="none" stroke={scoreColor} strokeWidth="8" strokeLinecap="round"
-                transform="rotate(-90 36 36)"
-                initial={{ strokeDasharray: `0 ${ringC}` }}
-                animate={{ strokeDasharray: `${(dayScore / 100) * ringC} ${ringC}` }}
-                transition={{ duration: 1.6, ease: 'easeOut' }}
-                style={{ filter: `drop-shadow(0 0 6px ${scoreColor}66)` }} />
-              <text x="36" y="42" textAnchor="middle" fill="var(--text-primary)" fontSize="17" fontWeight="700"
-                fontFamily="'Clash Display',sans-serif" style={{ fontVariantNumeric: 'tabular-nums' }}>{dayScore}</text>
-            </svg>
+          <div style={{ display: 'flex', gap: '5px', height: '52px', alignItems: 'flex-end', marginBottom: '8px' }}>
+            {[...Array(waterGoalGlasses)].map((_, i) => (
+              <motion.div key={i} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.3 + i * 0.05 }}
+                style={{ flex: 1, borderRadius: '4px', height: `${38 + (i % 3) * 14}%`,
+                  background: i < Math.floor(water) ? 'linear-gradient(180deg,#22D3EE,#0891B2)' : 'var(--track)',
+                  boxShadow: i < Math.floor(water) ? '0 0 8px rgba(6,182,212,0.4)' : 'none', transformOrigin: 'bottom' }} />
+            ))}
           </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: 700, color: scoreColor, fontFamily: "'Clash Display',sans-serif" }}>
-            {dayScore}<span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>/100</span>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ fontSize: '1.45rem', fontWeight: 700, color: '#06B6D4', fontFamily: "'Clash Display',sans-serif", fontVariantNumeric: 'tabular-nums' }}>
+              {Math.floor(water)}<span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>/{waterGoalGlasses} glasses</span>
+            </div>
+            <motion.button whileTap={{ scale: 0.92 }} onClick={handleAddWater} disabled={addingWater}
+              style={{ border: 'none', borderRadius: '99px', padding: '7px 14px', cursor: addingWater ? 'wait' : 'pointer',
+                background: 'linear-gradient(135deg,#06B6D4,#0891B2)', color: '#fff', fontSize: '0.75rem', fontWeight: 700,
+                opacity: addingWater ? 0.6 : 1 }}>
+              {addingWater ? '…' : '+ Add'}
+            </motion.button>
           </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', letterSpacing: '0.08em', fontWeight: 700 }}>{scoreZone}</div>
+          {(waterError || sectionErrors.water) && (
+            <div style={{ marginTop: '10px', fontSize: '0.75rem', color: '#FF6B5E' }}>
+              {waterError || sectionErrors.water}{' '}
+              <button onClick={retryWater} style={{ background: 'none', border: 'none', color: '#06B6D4', fontWeight: 700, cursor: 'pointer', padding: 0 }}>Retry</button>
+            </div>
+          )}
         </motion.div>
 
         {/* Sleep */}
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.14 }}
-          style={{ ...glass, padding: '20px', cursor: 'pointer' }} onClick={() => window.location.href = '/coach'}>
+          className="db-stat" style={{ ...glass, cursor: 'pointer' }} onClick={() => window.location.href = '/coach'}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
             <span style={iconTile('rgba(91, 91, 214,0.15)', '#5B5BD6')}><Moon size={19} /></span>
             <span style={cardTitle}>Sleep</span>
           </div>
-          {/* Turn 15: was a 7-bar mini chart (solid rectangles). Now a real
-              progress ring — last night's sleep vs an 8 h target — matching
-              the Day Score ring. Empty state kept for "No sleep logged". */}
           <div style={{ height: '52px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {last7Nights.length > 0 ? (
               <svg width="52" height="52" viewBox="0 0 72 72" role="img" aria-label={`Sleep ${lastNight ? lastNight.hours.toFixed(1) : '–'} hours of 8 hour target`}>
@@ -639,58 +699,24 @@ export default function Dashboard() {
           </div>
         </motion.div>
 
-        {/* Water */}
+        {/* Weight — real trend from /api/weight/history + Log Weight.
+            Thin sparkline + dots, never a solid block (audit nit 10). */}
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.21 }}
-          style={{ ...glass, padding: '20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
-            <span style={iconTile('rgba(6,182,212,0.15)', '#06B6D4')}><Droplets size={19} /></span>
-            <span style={cardTitle}>Water</span>
-          </div>
-          <div style={{ display: 'flex', gap: '5px', height: '52px', alignItems: 'flex-end', marginBottom: '8px' }}>
-            {[...Array(waterGoalGlasses)].map((_, i) => (
-              <motion.div key={i} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.3 + i * 0.05 }}
-                style={{ flex: 1, borderRadius: '4px', height: `${38 + (i % 3) * 14}%`,
-                  background: i < Math.floor(water) ? 'linear-gradient(180deg,#22D3EE,#0891B2)' : 'var(--track)',
-                  boxShadow: i < Math.floor(water) ? '0 0 8px rgba(6,182,212,0.4)' : 'none', transformOrigin: 'bottom' }} />
-            ))}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: '1.45rem', fontWeight: 700, color: '#06B6D4', fontFamily: "'Clash Display',sans-serif", fontVariantNumeric: 'tabular-nums' }}>
-              {Math.floor(water)}<span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>/{waterGoalGlasses} glasses</span>
-            </div>
-            <motion.button whileTap={{ scale: 0.92 }} onClick={handleAddWater} disabled={addingWater}
-              style={{ border: 'none', borderRadius: '99px', padding: '7px 14px', cursor: addingWater ? 'wait' : 'pointer',
-                background: 'linear-gradient(135deg,#06B6D4,#0891B2)', color: '#fff', fontSize: '0.75rem', fontWeight: 700,
-                opacity: addingWater ? 0.6 : 1 }}>
-              {addingWater ? '…' : '+ Add'}
-            </motion.button>
-          </div>
-          {(waterError || sectionErrors.water) && (
-            <div style={{ marginTop: '10px', fontSize: '0.75rem', color: '#FF6B5E' }}>
-              {waterError || sectionErrors.water}{' '}
-              <button onClick={retryWater} style={{ background: 'none', border: 'none', color: '#06B6D4', fontWeight: 700, cursor: 'pointer', padding: 0 }}>Retry</button>
-            </div>
-          )}
-        </motion.div>
-
-        {/* Weight — real trend from /api/weight/history + Log Weight */}
-        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.28 }}
-          style={{ ...glass, padding: '20px' }}>
+          className="db-stat" style={glass}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
             <span style={iconTile('rgba(21, 178, 207,0.15)', '#15B2CF')}><Scale size={19} /></span>
             <span style={cardTitle}>Weight</span>
           </div>
           <div style={{ height: '52px', marginBottom: '8px' }}>
-            {last7Weights.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={last7Weights.map(l => ({ w: Number(l.weight) || 0 }))} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
-                  <Bar dataKey="w" radius={[4, 4, 4, 4]}>
-                    {last7Weights.map((l, i) => (
-                      <Cell key={i} fill={i === last7Weights.length - 1 ? '#15B2CF' : 'rgba(21, 178, 207,0.35)'} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+            {weightSpark ? (
+              <svg width="100%" height="52" viewBox="0 0 100 52" preserveAspectRatio="none" role="img" aria-label="Weight trend">
+                {weightSpark.length > 1 && (
+                  <polyline points={weightSpark.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#15B2CF" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+                )}
+                {weightSpark.map((p, i) => (
+                  <circle key={i} cx={p.x} cy={p.y} r="3" fill={i === weightSpark.length - 1 ? '#15B2CF' : 'rgba(21,178,207,0.5)'} />
+                ))}
+              </svg>
             ) : (
               <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: 'var(--text-muted)', fontSize: '0.72rem' }}>No weight logged yet</div>
@@ -715,10 +741,98 @@ export default function Dashboard() {
             <div style={{ marginTop: '10px', fontSize: '0.75rem', color: '#FF6B5E' }}>{sectionErrors.weight}</div>
           )}
         </motion.div>
+
+        {/* Day Score */}
+        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.28 }}
+          className="db-stat" style={glass}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
+            <span style={iconTile('rgba(123, 97, 255,0.15)', '#7B61FF')}><Target size={19} /></span>
+            <span style={cardTitle}>Day Score</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '52px', marginBottom: '8px' }}>
+            <svg width="64" height="64" viewBox="0 0 72 72">
+              <circle cx="36" cy="36" r="30" fill="none" stroke="var(--track)" strokeWidth="8" />
+              <motion.circle cx="36" cy="36" r="30" fill="none" stroke={scoreColor} strokeWidth="8" strokeLinecap="round"
+                transform="rotate(-90 36 36)"
+                initial={{ strokeDasharray: `0 ${ringC}` }}
+                animate={{ strokeDasharray: `${(dayScore / 100) * ringC} ${ringC}` }}
+                transition={{ duration: 1.6, ease: 'easeOut' }}
+                style={{ filter: `drop-shadow(0 0 6px ${scoreColor}66)` }} />
+              <text x="36" y="42" textAnchor="middle" fill="var(--text-primary)" fontSize="17" fontWeight="700"
+                fontFamily="'Clash Display',sans-serif" style={{ fontVariantNumeric: 'tabular-nums' }}>{dayScore}</text>
+            </svg>
+          </div>
+          <div style={{ fontSize: '1.45rem', fontWeight: 700, color: scoreColor, fontFamily: "'Clash Display',sans-serif" }}>
+            {dayScore}<span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>/100</span>
+          </div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', letterSpacing: '0.08em', fontWeight: 700 }}>{scoreZone}</div>
+        </motion.div>
       </div>
 
+      {/* Today's meals — was "Diet Plan" in the main column; moved up under
+          the stats to match mockup 04 order (hero → stats → today's meals). */}
+      <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.4 }}
+        className="db-meals" style={{ ...glass, padding: '22px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ width: '4px', height: '20px', borderRadius: '99px', background: 'linear-gradient(180deg,#15B2CF,#4FD3ED)' }} />
+            <span style={{ ...cardTitle, fontSize: '0.95rem', color: 'var(--text-primary)', textTransform: 'none', letterSpacing: 0 }}>Today's meals</span>
+          </div>
+          <button onClick={() => window.location.href = '/meal-logger'}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)',
+              fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
+            view all <ArrowRight size={14} />
+          </button>
+        </div>
+        {(todayNutrition?.meals?.length || 0) > 0 ? (
+          <div className="db-meals-grid">
+            {todayNutrition.meals.slice(0, 3).map((meal, i) => {
+              const meta = MEAL_META[(meal.mealType || '').toLowerCase()] || MEAL_META.snack
+              return (
+                <motion.div key={i} whileHover={{ y: -4 }} onClick={() => window.location.href = '/meal-logger'}
+                  style={{ borderRadius: '18px', overflow: 'hidden', cursor: 'pointer',
+                    background: 'var(--card-solid)', border: '1px solid var(--border)',
+                    boxShadow: '0 6px 20px var(--shadow-color)' }}>
+                  <div style={{ height: '86px', background: meta.bg, display: 'flex', alignItems: 'center',
+                    justifyContent: 'center', fontSize: '2.4rem', position: 'relative' }}>
+                    {meta.emoji}
+                    <span style={{ position: 'absolute', top: '8px', left: '8px', background: 'rgba(255,255,255,0.85)',
+                      borderRadius: '99px', padding: '3px 10px', fontSize: '0.68rem', fontWeight: 700, color: '#1C1917' }}>
+                      {meal.date ? new Date(meal.date).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' }) : (meal.mealType || 'Meal')}
+                    </span>
+                  </div>
+                  <div style={{ padding: '12px 14px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-primary)',
+                      whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {meal.name || 'Logged meal'}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      {meal.calories || 0} kcal · {meal.protein || 0}g protein
+                    </div>
+                    <div style={{ marginTop: '8px' }}>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'capitalize',
+                        color: '#15B2CF', background: 'rgba(21, 178, 207,0.12)', borderRadius: '99px', padding: '3px 10px' }}>
+                        {meal.mealType || 'Meal'}
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              )
+            })}
+          </div>
+        ) : (
+          <div onClick={() => window.location.href = '/meal-logger'}
+            style={{ borderRadius: '18px', border: '1.5px dashed var(--border)', padding: '26px', textAlign: 'center',
+              cursor: 'pointer', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+            <div style={{ fontSize: '1.8rem', marginBottom: '8px' }}>🍽️</div>
+            No meals logged today yet.<br />
+            <span style={{ color: '#15B2CF', fontWeight: 700 }}>Tap to log your first meal →</span>
+          </div>
+        )}
+      </motion.div>
+
       {/* ═══ MAIN + RAIL ═══ */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 330px', gap: '16px', marginBottom: '16px', alignItems: 'start' }}>
+      <div className="db-main">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}>
 
           {/* Activity Tracking */}
@@ -765,8 +879,8 @@ export default function Dashboard() {
             )}
           </motion.div>
 
-          {/* Workout hero + macros */}
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.15fr 1fr', gap: '16px' }}>
+          {/* Workout hero + macros (macros now live in the hero card above) */}
+          <div className="db-workout-split">
             <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.3 }}
               style={{ ...glass, padding: '22px', overflow: 'hidden', position: 'relative' }}>
               <div style={{ display: 'flex', gap: '18px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -821,107 +935,7 @@ export default function Dashboard() {
               </div>
             </motion.div>
 
-            {/* Macros */}
-            <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.35 }}
-              style={{ ...glass, padding: '22px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                <span style={cardTitle}>Today's Macros</span>
-                <Dumbbell size={16} style={{ color: 'var(--text-muted)' }} />
-              </div>
-              {[
-                { label: 'Protein', val: protein, goal: proteinGoal, color: '#15B2CF', unit: 'g' },
-                { label: 'Carbs', val: todayNutrition?.carbs || 0, goal: stats?.carbGoal ?? null, color: '#FFB020', unit: 'g' },
-                { label: 'Fat', val: todayNutrition?.fat || 0, goal: stats?.fatGoal ?? null, color: '#7B61FF', unit: 'g' },
-              ].map(m => (
-                <div key={m.label} style={{ marginBottom: '16px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ color: 'var(--text-primary)', fontSize: '0.85rem', fontWeight: 600 }}>{m.label}</span>
-                    <span style={{ color: m.color, fontSize: '0.85rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                      {m.val}{m.unit} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>/ {m.goal ? `${m.goal}${m.unit}` : '—'}</span>
-                    </span>
-                  </div>
-                  <div style={{ height: '8px', background: 'var(--track)', borderRadius: '99px', overflow: 'hidden' }}>
-                    <motion.div initial={{ width: 0 }} animate={{ width: `${m.goal ? Math.min(100, (m.val / m.goal) * 100) : 0}%` }}
-                      transition={{ duration: 1, delay: 0.5 }}
-                      style={{ height: '100%', background: m.color, borderRadius: '99px', boxShadow: `0 0 10px ${m.color}55` }} />
-                  </div>
-                </div>
-              ))}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', padding: '10px 14px',
-                borderRadius: '14px', background: 'rgba(21, 178, 207,0.08)', border: '1px solid rgba(21, 178, 207,0.18)' }}>
-                <TrendingUp size={15} style={{ color: '#15B2CF', flexShrink: 0 }} />
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                  {!goalCals
-                    ? <>Finish onboarding to get your personal calorie goal.</>
-                    : cals < goalCals
-                      ? <><b style={{ color: '#15B2CF' }}>{Math.round(goalCals - cals).toLocaleString('en-GB')} kcal</b> left — a healthy snack fits your goal.</>
-                      : <>Daily calorie goal reached — nice work.</>}
-                </span>
-              </div>
-            </motion.div>
           </div>
-
-          {/* Diet Plan */}
-          <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.4 }}
-            style={{ ...glass, padding: '22px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ width: '4px', height: '20px', borderRadius: '99px', background: 'linear-gradient(180deg,#15B2CF,#4FD3ED)' }} />
-                <span style={{ ...cardTitle, fontSize: '0.95rem', color: 'var(--text-primary)', textTransform: 'none', letterSpacing: 0 }}>Diet Plan</span>
-              </div>
-              <button onClick={() => window.location.href = '/meal-logger'}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)',
-                  fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                view all <ArrowRight size={14} />
-              </button>
-            </div>
-            {(todayNutrition?.meals?.length || 0) > 0 ? (
-              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '12px' }}>
-                {todayNutrition.meals.slice(0, 3).map((meal, i) => {
-                  const meta = MEAL_META[(meal.mealType || '').toLowerCase()] || MEAL_META.snack
-                  return (
-                    <motion.div key={i} whileHover={{ y: -4 }} onClick={() => window.location.href = '/meal-logger'}
-                      style={{ borderRadius: '18px', overflow: 'hidden', cursor: 'pointer',
-                        background: 'var(--card-solid)', border: '1px solid var(--border)',
-                        boxShadow: '0 6px 20px var(--shadow-color)' }}>
-                      <div style={{ height: '86px', background: meta.bg, display: 'flex', alignItems: 'center',
-                        justifyContent: 'center', fontSize: '2.4rem', position: 'relative' }}>
-                        {meta.emoji}
-                        <span style={{ position: 'absolute', top: '8px', left: '8px', background: 'rgba(255,255,255,0.85)',
-                          borderRadius: '99px', padding: '3px 10px', fontSize: '0.68rem', fontWeight: 700, color: '#1C1917' }}>
-                          {meal.date ? new Date(meal.date).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' }) : (meal.mealType || 'Meal')}
-                        </span>
-                      </div>
-                      <div style={{ padding: '12px 14px' }}>
-                        <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-primary)',
-                          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {meal.name || 'Logged meal'}
-                        </div>
-                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                          {meal.calories || 0} kcal · {meal.protein || 0}g protein
-                        </div>
-                        <div style={{ marginTop: '8px' }}>
-                          <span style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'capitalize',
-                            color: '#15B2CF', background: 'rgba(21, 178, 207,0.12)', borderRadius: '99px', padding: '3px 10px' }}>
-                            {meal.mealType || 'Meal'}
-                          </span>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )
-                })}
-              </div>
-            ) : (
-              <div onClick={() => window.location.href = '/meal-logger'}
-                style={{ borderRadius: '18px', border: '1.5px dashed var(--border)', padding: '26px', textAlign: 'center',
-                  cursor: 'pointer', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                <div style={{ fontSize: '1.8rem', marginBottom: '8px' }}>🍽️</div>
-                No meals logged today yet.<br />
-                <span style={{ color: '#15B2CF', fontWeight: 700 }}>Tap to log your first meal →</span>
-              </div>
-            )}
-          </motion.div>
-
           {/* Quick actions */}
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.45 }}
             style={{ ...glass, padding: '20px 22px' }}>

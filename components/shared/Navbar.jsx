@@ -134,11 +134,15 @@ export default function Navbar({ onMenuClick = () => {}, collapsed = false, onTo
               {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
             </button>
           )}
-          <div style={{ minWidth: 0 }}>
-          <h1 style={{ fontFamily: "'Clash Display', sans-serif", fontSize: isMobile ? '0.95rem' : '1.2rem', color: 'var(--text-primary)', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {/* Trial slice 3 — .navbar-greeting is display:none ≤768px
+              (globals.css): the dashboard page header is the one greeting
+              on mobile (audit pain point 2). Desktop keeps this title + tip,
+              so the font size here is the desktop size — no isMobile ternary. */}
+          <div className="navbar-greeting" style={{ minWidth: 0 }}>
+          <h1 style={{ fontFamily: "'Clash Display', sans-serif", fontSize: '1.2rem', color: 'var(--text-primary)', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {getGreeting()}, {userName.split(' ')[0]} 👋
           </h1>
-          {tip && !isMobile && (
+          {tip && (
             <div style={{ marginTop: '4px' }}>
               <div style={{
                 display: 'inline-flex',

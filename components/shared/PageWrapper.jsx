@@ -1,26 +1,18 @@
 'use client'
-import useIsMobile from '../../lib/useIsMobile'
 
+// Trial slice 3 — CSS-first page frame (no useIsMobile ternaries).
+// Layout CSS lives in app/globals.css (.pw-root / .pw-inner) so the rules
+// never travel through a <style> tag (whose text mismatches between server
+// and client render — a hydration error). Mobile base: 64px top clearance
+// for the Navbar, 96px bottom clearance for the fixed bottom nav (its
+// raised centre "+" Log button stands ~30px proud of the bar). Desktop
+// (min-width 769px): 80px top, no bottom clearance, and the 260px sidebar
+// offset unless the sidebar is collapsed (data-collapsed, a prop — not a
+// viewport question, so it stays in JS).
 export default function PageWrapper({ children, collapsed = false }) {
-  const isMobile = useIsMobile()
   return (
-    <div style={{
-      paddingLeft: isMobile ? '0' : (collapsed ? '0' : '260px'), // Match Sidebar width
-      paddingTop: isMobile ? '64px' : '80px',  // Match Navbar height
-      // Turn 15: clear the fixed mobile bottom nav so page content is never
-      // hidden behind it (nav height ≈ 60px + safe-area).
-      paddingBottom: isMobile ? '76px' : '0',
-      minHeight: '100vh',
-      width: '100%',
-      display: 'flex',
-      flexDirection: 'column',
-      position: 'relative',
-      zIndex: 1,
-      background: 'var(--bg-primary)',
-      boxSizing: 'border-box',
-      transition: 'padding-left 0.3s ease',
-    }}>
-      <div style={{ padding: isMobile ? '16px' : '32px', flex: 1, width: '100%', maxWidth: '1600px', margin: '0 auto', boxSizing: 'border-box' }}>
+    <div className="pw-root" data-collapsed={collapsed}>
+      <div className="pw-inner">
         {children}
       </div>
     </div>

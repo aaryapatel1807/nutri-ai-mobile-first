@@ -1,19 +1,22 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, UtensilsCrossed, Dumbbell, Brain, User } from 'lucide-react'
+import { LayoutDashboard, UtensilsCrossed, Brain, User, Plus } from 'lucide-react'
 
 // Turn 15 — mobile bottom nav. Before this, small viewports only had the
-// hamburger drawer (two taps for every destination). The five core
-// destinations are now one tap away. Desktop is untouched: the CSS in
-// globals.css (.mobile-bottom-nav) hides this above 768px and the sidebar
-// stays the desktop nav. "Log Meal" lives in the sidebar and on the
-// Meals page; the five slots here are the most-visited destinations.
-// Coach points at /coach (Adaptive Coach, the Turn 13 coach surface).
+// hamburger drawer (two taps for every destination). Desktop is untouched:
+// the CSS in globals.css (.mobile-bottom-nav) hides this above 768px and
+// the sidebar stays the desktop nav.
+// Trial slice 3 — the one deliberate navigation change (mockup 04, PLAN
+// §3, approved by Aarya): Dashboard, Meals, RAISED CENTRE "+" Log, Coach,
+// Profile. The centre button opens /meal-logger in one tap — "Log Meal"
+// used to be two taps away (bottom nav "Meals" points at /meal-plan, not
+// the logger; audit pain point 5). "Workout" leaves the nav; it stays
+// reachable from the dashboard quick actions and the hamburger drawer.
 const ITEMS = [
   { label: 'Dashboard', href: '/dashboard', Icon: LayoutDashboard },
   { label: 'Meals', href: '/meal-plan', Icon: UtensilsCrossed },
-  { label: 'Workout', href: '/workout', Icon: Dumbbell },
+  { label: 'Log', href: '/meal-logger', Icon: Plus, center: true },
   { label: 'Coach', href: '/coach', Icon: Brain },
   { label: 'Profile', href: '/profile', Icon: User },
 ]
@@ -22,9 +25,15 @@ export default function MobileBottomNav() {
   const pathname = usePathname()
   return (
     <nav className="mobile-bottom-nav" aria-label="Primary">
-      {ITEMS.map(({ label, href, Icon }) => (
-        <Link key={href} href={href} data-active={pathname === href} aria-current={pathname === href ? 'page' : undefined}>
-          <Icon />
+      {ITEMS.map(({ label, href, Icon, center }) => (
+        <Link key={href} href={href} className={center ? 'mbn-log' : undefined}
+          data-active={pathname === href} aria-current={pathname === href ? 'page' : undefined}
+          aria-label={center ? 'Log a meal' : undefined}>
+          {center ? (
+            <span className="mbn-log-btn" aria-hidden="true"><Icon /></span>
+          ) : (
+            <Icon />
+          )}
           {label}
         </Link>
       ))}
