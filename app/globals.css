@@ -62,9 +62,13 @@
 html[data-theme="dark"] {
   --bg-primary: #141110;
   --bg-secondary: #1D1815;
-  --bg-card: rgba(48, 43, 38, 0.55);
+  /* Dark cards were murky: the old rgba(48,43,38,0.55) sat almost flat
+     on the #141110 page, so cards and page blurred into one olive-brown
+     wash. Slightly lighter + more opaque lifts the cards off the page
+     while keeping the warm brown-charcoal hue (no redesign). */
+  --bg-card: rgba(62, 56, 49, 0.62);
   --card-solid: #221C17;
-  --card-border: rgba(255, 255, 255, 0.09);
+  --card-border: rgba(255, 255, 255, 0.14);
   --card-highlight: rgba(255, 255, 255, 0.06);
   --text-primary: #F7F1E6;
   --text-muted: #A8A29E;
@@ -406,7 +410,7 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
     --secondary: 0.28 0.02 60;
     --secondary-foreground: 0.95 0.01 80;
     --muted: 0.28 0.02 60;
-    --muted-foreground: 0.7 0.02 70;
+    --muted-foreground: 0.78 0.02 70; /* was 0.7 — sidebar/inactive text read grey-on-dark */
     --accent: 0.32 0.09 262;
     --accent-foreground: 0.78 0.12 262;
     --destructive: 0.704 0.191 22.216;
@@ -650,6 +654,12 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
 .ml-sticky-btn { width:100%; min-height:56px; border:none; border-radius:16px; background:var(--brand-gradient); color:#fff; font-weight:700; font-size:1rem; font-family:'Satoshi',sans-serif; cursor:pointer; box-shadow:0 8px 24px rgba(255,107,94,0.4); }
 .ml-sticky-btn:active { transform:scale(0.98); }
 @media (min-width:769px) { .ml-sticky-bar { position:static; margin:20px auto 0; max-width:480px; } }
+/* Scroll clearance for the fixed bar (phones): the bar floats 76px +
+   safe-area above the viewport bottom, and the page's own bottom padding
+   alone is short of that on notched phones — without this the last meal
+   section slides under the bar. Zero on desktop, where the bar is in-flow. */
+.ml-sticky-spacer { height:48px; }
+@media (min-width:769px) { .ml-sticky-spacer { height:0; } }
 /* Bottom sheet on ≤768px, centred modal on desktop — one class pair for
    the portion detail, custom food and camera sheets (PLAN §3). */
 .ml-sheet-overlay { position:fixed; inset:0; background:var(--shadow-color); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); z-index:130; display:flex; align-items:flex-end; justify-content:center; }
@@ -886,7 +896,12 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
 .wo-logbar-btn { width:100%; min-height:56px; border:none; border-radius:16px; background:var(--brand-gradient); color:#fff; font-family:'Clash Display',sans-serif; font-size:1.05rem; font-weight:800; cursor:pointer; box-shadow:0 8px 28px rgba(255,107,94,0.4); }
 .wo-logbar-btn:disabled { opacity:0.6; cursor:wait; }
 .wo-logbar-sub { margin-top:6px; text-align:center; color:var(--text-muted); font-size:0.72rem; font-weight:600; text-shadow:0 1px 8px var(--bg-primary); }
-.wo-logbar-spacer { height:76px; }
+.wo-logbar-spacer { height:88px; }
+/* Desktop: the fixed Log bar floats 76px above the viewport bottom and is
+   ~76px tall, but the page reserves no bottom padding there (the 96px
+   mobile clearance is a phone rule) — the old 76px spacer left the bar
+   covering the last ~76px of workout cards. 160px clears the whole bar. */
+@media (min-width:769px) { .wo-logbar-spacer { height:160px; } }
 /* Dark surfaces — the banner, detail modal, plate-calc modal and PR banner
    were hardcoded near-black in BOTH modes, so in Light Mode the theme-token
    text on them (workout title, modal title, stat labels, PR names) was

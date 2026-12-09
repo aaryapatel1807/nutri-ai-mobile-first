@@ -53,8 +53,13 @@ export default function AppSidebar({ mobileOpen = false, onNavigate = () => {}, 
   const pathname = usePathname()
   const router = useRouter()
   const isMobile = useIsMobile()
-  const [profile, setProfile] = useState({ name: 'Athlete', email: '' })
-  const [xpData, setXpData] = useState({ totalXP: 0, level: 1, levelName: 'Rookie', nextLevelXP: 500 })
+  // No placeholder identity: both start null and render a skeleton until
+  // real data arrives. The old defaults ('Athlete', 'Level 1 Rookie,
+  // 0/500 XP') flashed as the user's identity on first load, then got
+  // replaced — the Help page showed "Good Morning, User / Athlete /
+  // Level 1 Rookie" for a real user with a name and XP.
+  const [profile, setProfile] = useState<{ name: string; email: string } | null>(null)
+  const [xpData, setXpData] = useState<{ totalXP: number; level: number; levelName: string; nextLevelXP: number } | null>(null)
 
   useEffect(() => {
     // Identity: cached user first, then the real profile from the backend.
@@ -62,24 +67,38 @@ export default function AppSidebar({ mobileOpen = false, onNavigate = () => {}, 
     // "User" in the sidebar while the dashboard showed the real name.
     const applyUser = (u: any) => {
       if (!u) return
-      setProfile({ name: u.name || 'Athlete', email: u.email || '' })
+      setProfile({ name: u.name || '', email: u.email || '' })
     }
     try {
       const raw = localStorage.getItem('nutriai_user')
       if (raw && raw !== 'undefined') applyUser(JSON.parse(raw))
-    } catch (e) { /* keep defaults */ }
+    } catch (e) { /* keep blank until the server answers */ }
     api.get('/api/auth/me')
       .then((res: any) => applyUser(res.data?.user || res.data))
       .catch(() => {}) // cache already applied; sidebar still renders
 
-    api.get('/api/badges/xp')
-      .then((res: any) => { if (res.data) setXpData(res.data) })
-      .catch(() => {}) // silent fail — sidebar still renders
+    // XP: fetch on mount AND whenever XP can change — the old mount-only
+    // fetch left the sidebar stale after a workout (Profile showed 200 XP
+    // while the sidebar still said 100 / 500 XP) until a full reload.
+    // Workouts dispatch 'nutriai:xp-changed' on save; meal logging
+    // dispatches the existing 'nutriai:meals-changed' (it awards XP too).
+    const refreshXp = () => {
+      api.get('/api/badges/xp')
+        .then((res: any) => { if (res.data) setXpData(res.data) })
+        .catch(() => {}) // silent fail — sidebar still renders
+    }
+    refreshXp()
+    window.addEventListener('nutriai:xp-changed', refreshXp)
+    window.addEventListener('nutriai:meals-changed', refreshXp)
+    return () => {
+      window.removeEventListener('nutriai:xp-changed', refreshXp)
+      window.removeEventListener('nutriai:meals-changed', refreshXp)
+    }
   }, [])
 
-  const currentLevelData = LEVELS.find(l => l.level === xpData.level) || LEVELS[0]
-  const nextLevelData = LEVELS.find(l => l.minXP > xpData.totalXP) || LEVELS[LEVELS.length - 1]
-  const xpProgress = nextLevelData.minXP > currentLevelData.minXP
+  const currentLevelData = (xpData && LEVELS.find(l => l.level === xpData.level)) || LEVELS[0]
+  const nextLevelData = (xpData && LEVELS.find(l => l.minXP > xpData.totalXP)) || LEVELS[LEVELS.length - 1]
+  const xpProgress = xpData && nextLevelData.minXP > currentLevelData.minXP
     ? ((xpData.totalXP - currentLevelData.minXP) / (nextLevelData.minXP - currentLevelData.minXP)) * 100
     : 100
 
@@ -175,13 +194,14 @@ export default function AppSidebar({ mobileOpen = false, onNavigate = () => {}, 
           <Wordmark size={34} />
         </div>
         <UserProfileSidebar
-          user={{ name: profile.name, email: profile.email, avatarUrl: initialsAvatar(profile.name) }}
+          user={profile?.name ? { name: profile.name, email: profile.email, avatarUrl: initialsAvatar(profile.name) } : null}
           navItems={navItems}
           logoutItem={{ icon: icon(LogOut), label: 'Log out', onClick: handleLogout }}
           className="flex-1 min-h-0 w-full max-w-none bg-transparent border-0 shadow-none rounded-none overflow-y-auto"
         />
-        {/* XP footer */}
+        {/* XP footer — skeleton until the real XP loads (no fake 0/500). */}
         <div style={{ padding: '14px 20px 18px', borderTop: '1px solid var(--glass-border)' }}>
+          {xpData ? (<>
           <div style={{
             fontFamily: "'Clash Display', sans-serif",
             fontSize: '0.8rem',
@@ -202,6 +222,12 @@ export default function AppSidebar({ mobileOpen = false, onNavigate = () => {}, 
           <div style={{ marginTop: '4px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
             {(xpData.totalXP || 0).toLocaleString()} / {nextLevelData.minXP.toLocaleString()} XP
           </div>
+          </>) : (
+          <div aria-hidden="true">
+            <div style={{ height: '12px', width: '55%', borderRadius: '6px', background: 'var(--track)', marginBottom: '8px' }} />
+            <div style={{ height: '6px', borderRadius: '99px', background: 'var(--track)' }} />
+          </div>
+          )}
         </div>
       </div>
     </>

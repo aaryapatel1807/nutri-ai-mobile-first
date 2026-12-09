@@ -304,7 +304,7 @@ export default function MealPlanPage() {
         <div style={{ background:'rgba(255,180,0,0.08)', border:'1px solid rgba(255,180,0,0.25)', borderRadius:'12px',
           padding:'10px 14px', color:'var(--text-muted)', fontSize:'0.82rem' }}>
           Sample plans to browse — your nutrition, water and active plan below are real, but plan
-          choices and grocery checks save on this device only (they don&apos;t sync to an account yet).
+          choices and grocery checks save on this device only — they don&apos;t sync to an account yet.
         </div>
       </div>
 
@@ -570,7 +570,7 @@ export default function MealPlanPage() {
 
                         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'8px', marginTop:'14px' }}>
                           {[
-                            { label:'Calories', val:`${plan.calories} kcal`, color:plan.color },
+                            { label:'Calories', val:`${plan.calories.toLocaleString('en-GB')} kcal`, color:plan.color },
                             { label:'Duration', val:plan.duration,           color:'#4FD3ED' },
                           ].map(s => (
                             <div key={s.label} style={{

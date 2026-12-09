@@ -11,13 +11,7 @@ import api, { auth, getCurrentUser, getTodayNutrition, getWeeklyNutrition, getUs
 import { searchFoods } from '../../lib/foods-db'
 import ScenicBackdrop from '@/components/shared/ScenicBackdrop'
 import LogWeight from '@/components/shared/LogWeight'
-
-function getGreeting() {
-  const hour = new Date().getHours()
-  if (hour < 12) return 'Good Morning'
-  if (hour < 17) return 'Good Afternoon'
-  return 'Good Evening'
-}
+import { getGreeting } from '../../lib/greeting'
 
 const DESTINATIONS = [
   { label: 'Dashboard', href: '/dashboard', keys: 'home overview' },
@@ -302,7 +296,7 @@ export default function Dashboard() {
     const pages = DESTINATIONS.filter(d => (d.label + ' ' + d.keys).toLowerCase().includes(q)).slice(0, 4)
     // Foods first-class: "dal" now finds Dal Tadka etc. instead of nothing.
     const foods = searchFoods(q, 3).map(f => ({
-      label: `${f.name} · ${f.kcal} kcal`,
+      label: `${f.name} · ${Number(f.kcal).toLocaleString('en-GB')} kcal`,
       href: '/meal-logger',
       keys: 'food',
     }))
@@ -823,7 +817,7 @@ export default function Dashboard() {
                       {meal.name || 'Logged meal'}
                     </div>
                     <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      {meal.calories || 0} kcal · {meal.protein || 0}g protein
+                      {(meal.calories || 0).toLocaleString('en-GB')} kcal · {meal.protein || 0}g protein
                     </div>
                     <div style={{ marginTop: '8px' }}>
                       <span style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'capitalize',
@@ -907,7 +901,7 @@ export default function Dashboard() {
                   <div style={{ fontFamily: "'Clash Display',sans-serif", fontSize: '1.25rem', fontWeight: 700,
                     color: 'var(--text-primary)', margin: '8px 0 10px' }}>{lastWorkout.name || 'Workout'}</div>
                   <div style={{ display: 'flex', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }}>
-                    {[`⏱ ${lastWorkout.duration || 0} min`, `🔥 ${lastWorkout.calories || 0} kcal`].map(c => (
+                    {[`⏱ ${lastWorkout.duration || 0} min`, `🔥 ${(lastWorkout.calories || 0).toLocaleString('en-GB')} kcal`].map(c => (
                       <span key={c} style={{ background: 'var(--track)', border: '1px solid var(--border)',
                         borderRadius: '99px', padding: '4px 12px', color: 'var(--text-primary)', fontSize: '0.76rem', fontWeight: 600 }}>{c}</span>
                     ))}

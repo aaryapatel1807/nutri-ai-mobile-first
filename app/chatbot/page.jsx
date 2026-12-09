@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ml, auth } from '../../lib/api'
+import { formatMessage } from '../../lib/chat-format'
 import ScenicBackdrop from '@/components/shared/ScenicBackdrop'
 // PageWrapper removed to fix double-wrap bug
 // Trial slice 5 — coach chat mobile-first (mockup 06, PLAN §4 row 06):
@@ -185,12 +186,21 @@ export default function AICoach() {
     chatContainerRef.current?.scrollTo({ top: chatContainerRef.current.scrollHeight, behavior:'smooth' })
   }, [messages, streamedText])
 
-  const welcomeMessage = () => ({
-    role:'assistant',
-    content: `Hey! I'm **${activePersona.name}**, your ${activePersona.title}. 🎯\n\nI'm here to help you with ${activePersona.description.toLowerCase()}.\n\nAsk me anything or pick a quick action below to get started!`,
-    timestamp: new Date().toISOString(),
-    persona: activePersona.id
-  })
+  // The bot name renders as PLAIN text, never markdown-bold: the **…**
+  // form once rendered blank in the live greeting, and a falsy name
+  // would leave "Hey! I'm , your …". Fall back to NutriBot / Nutrition
+  // Expert so the first message can never show a blank name.
+  const welcomeMessage = () => {
+    const botName = activePersona?.name || 'NutriBot'
+    const botTitle = activePersona?.title || 'Nutrition Expert'
+    const botDesc = (activePersona?.description || 'personalized nutrition').toLowerCase()
+    return {
+      role:'assistant',
+      content: `Hey! I'm ${botName}, your ${botTitle}. 🎯\n\nI'm here to help you with ${botDesc}.\n\nAsk me anything or pick a quick action below to get started!`,
+      timestamp: new Date().toISOString(),
+      persona: activePersona.id
+    }
+  }
 
   useEffect(() => {
     // Load chat history from localStorage on persona change OR when userId resolves
@@ -267,7 +277,7 @@ export default function AICoach() {
         userCtx.age ? `age ${userCtx.age}` : null,
         userCtx.gender ? `gender ${userCtx.gender}` : null,
         userCtx.fitnessGoal ? `goal ${userCtx.fitnessGoal}` : null,
-        userCtx.calorieGoal ? `daily target ${userCtx.calorieGoal} kcal` : null,
+        userCtx.calorieGoal ? `daily target ${Number(userCtx.calorieGoal).toLocaleString('en-GB')} kcal` : null,
         userCtx.proteinGoal ? `${userCtx.proteinGoal}g protein` : null,
         userCtx.carbGoal ? `${userCtx.carbGoal}g carbs` : null,
         userCtx.fatGoal ? `${userCtx.fatGoal}g fat` : null,
@@ -356,32 +366,9 @@ export default function AICoach() {
     setShowQuickActions(true)
   }
 
-  // Escape HTML entities BEFORE the markdown replacements below. The model's
-  // output is rendered via dangerouslySetInnerHTML, and LLM text is
-  // attacker-steerable (prompt injection through message/history). Escaping
-  // first means the only HTML in the final string is the markup WE generate.
-  const escapeHtml = (s) => s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-
-  const formatMessage = (text) => {
-    // Convert markdown-like text to styled spans.
-    // Slice 5: bold text and ##/### headings used to render literal white —
-    // invisible on the light assistant bubble. They now use the theme token.
-    return escapeHtml(text)
-      .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--text-primary);font-weight:700">$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em style="color:var(--text-faint)">$1</em>')
-      .replace(/`(.*?)`/g, '<code style="background:var(--border);padding:2px 6px;border-radius:4px;font-family:monospace;font-size:0.85em;color:#15B2CF">$1</code>')
-      .replace(/^### (.*)/gm, '<div style="color:var(--text-primary);font-weight:700;font-size:1rem;margin:12px 0 6px;font-family:Clash Display,sans-serif">$1</div>')
-      .replace(/^## (.*)/gm, '<div style="color:var(--text-primary);font-weight:800;font-size:1.1rem;margin:14px 0 8px;font-family:Clash Display,sans-serif">$1</div>')
-      .replace(/^# (.*)/gm, '<div style="font-size:1.2rem;font-weight:800;margin:16px 0 10px;font-family:Clash Display,sans-serif;background:linear-gradient(135deg,#15B2CF,#4FD3ED);-webkit-background-clip:text;-webkit-text-fill-color:transparent">$1</div>')
-      .replace(/^- (.*)/gm, '<div style="display:flex;gap:8px;margin:4px 0"><span style="color:#15B2CF;margin-top:2px">▸</span><span>$1</span></div>')
-      .replace(/^\d+\. (.*)/gm, '<div style="display:flex;gap:8px;margin:4px 0"><span style="color:#7B61FF;min-width:16px;margin-top:2px">•</span><span>$1</span></div>')
-      .replace(/\n/g, '<br/>')
-  }
+  // Message rendering lives in lib/chat-format.js (unit-tested there):
+  // HTML-escaped first, then markdown (bold/italic/code/headings/lists)
+  // plus pipe-table → real <table>. The page only calls formatMessage.
 
   return (
     <div className="cb-root">

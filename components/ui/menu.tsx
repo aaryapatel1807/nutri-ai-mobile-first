@@ -2,6 +2,7 @@
 // 1. Import Dependencies
 import * as React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion, type Variants } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils'; // Make sure you have this utility function
@@ -22,7 +23,9 @@ interface UserProfile {
 }
 
 interface UserProfileSidebarProps {
-  user: UserProfile;
+  // Null until the real user loads — the header renders a skeleton, never
+  // a placeholder identity ('Athlete' / 'U').
+  user: UserProfile | null;
   navItems: NavItem[];
   logoutItem: {
     icon: React.ReactNode;
@@ -43,11 +46,15 @@ const sidebarVariants: Variants = {
   },
 };
 
+// Entrance stagger is opacity-only: the old `x: -20` slide moved every
+// nav link 20px horizontally after first paint, so a click aimed from an
+// earlier paint could land on padding instead of the link (the Help page's
+// Dashboard link looked dead). Links must be where they appear from the
+// first frame.
 const itemVariants: Variants = {
-  hidden: { opacity: 0, x: -20 },
+  hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    x: 0,
     transition: {
       type: 'spring',
       stiffness: 100,
@@ -63,6 +70,7 @@ const itemVariants: Variants = {
 // 4. Create the Component
 export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSidebarProps>(
   ({ user, navItems, logoutItem, className }, ref) => {
+    const router = useRouter();
     return (
       <motion.aside
         ref={ref}
@@ -75,7 +83,9 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
         variants={sidebarVariants}
         aria-label="User Profile Menu"
       >
-        {/* User Info Header */}
+        {/* User Info Header — skeleton while the real user loads, never a
+            placeholder name/avatar. */}
+        {user ? (
         <motion.div variants={itemVariants} className="flex items-center space-x-4 p-2">
           <img
             src={user.avatarUrl}
@@ -87,6 +97,15 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
             <span className="text-sm text-muted-foreground truncate">{user.email}</span>
           </div>
         </motion.div>
+        ) : (
+        <motion.div variants={itemVariants} className="flex items-center space-x-4 p-2" aria-hidden="true">
+          <div className="h-12 w-12 rounded-full" style={{ background: 'var(--track)' }} />
+          <div className="flex flex-col gap-2 flex-1">
+            <div style={{ height: '18px', width: '60%', borderRadius: '6px', background: 'var(--track)' }} />
+            <div style={{ height: '12px', width: '80%', borderRadius: '6px', background: 'var(--track)' }} />
+          </div>
+        </motion.div>
+        )}
 
         <motion.div variants={itemVariants} className="my-4 border-t border-border" />
 
@@ -98,6 +117,15 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
               <motion.div variants={itemVariants}>
                 <Link
                   href={item.href}
+                  // Belt-and-braces for the dead-link report: a plain
+                  // left-click also drives the router explicitly, so
+                  // navigation cannot be swallowed by an animation or
+                  // overlay. Modifier clicks / middle-click keep the
+                  // browser's default (new tab, etc.).
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    router.push(item.href);
+                  }}
                   className={cn(
                     'group flex items-center rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
                     item.isActive

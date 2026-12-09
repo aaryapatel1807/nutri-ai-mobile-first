@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import api, { getMeals, logMeal, deleteMeal, getCurrentUser, ml, localDayQuery } from '../../lib/api'
+import api, { getMeals, getTodayNutrition, logMeal, deleteMeal, getCurrentUser, ml, localDayQuery } from '../../lib/api'
 import { nextIdempotencyKey, appendMealOnce, removeMealById, reinsertMeal, isAlreadyDeletedError } from '../../lib/meal-sync'
 import {
   searchFoods, scaleFood,
@@ -54,6 +54,11 @@ export default function MealLogger() {
   // Calorie goal from the user's saved profile — null until onboarding
   // sets it (Turn 14: no flat-2000 fallback anywhere; the UI shows "—").
   const [goalCalories, setGoalCalories] = useState(null)
+  // Whether the goal load has resolved: "no goal yet" must only render
+  // AFTER the load finishes with no goal — the old code rendered it
+  // immediately while the goal was still null-but-loading, so a user with
+  // a 2,010 kcal goal saw "Today so far 0/no goal yet".
+  const [goalLoaded, setGoalLoaded] = useState(false)
   // Slice 4 — the search bar lives on the page (not in a modal); the
   // results card opens under the chips while the user is browsing food.
   const [browseOpen, setBrowseOpen] = useState(false)
@@ -89,11 +94,19 @@ export default function MealLogger() {
         setLoading(true)
         setError('')
         const meals = await getMeals()
-        // Goal comes from the same backend response family as the dashboard
-        // (user's saved calorieGoal; null until onboarding sets one).
-        api.get(`/api/meals/today?${localDayQuery()}`).then(res => {
-          if (res.data?.goalCalories) setGoalCalories(res.data.goalCalories)
-        }).catch(() => {})
+        // Goal via the SAME chain as the dashboard (getTodayNutrition +
+        // /api/stats fallback — both read the user's saved calorieGoal),
+        // awaited instead of the old fire-and-forget fetch whose swallowed
+        // error left the goal null while the dashboard showed 2,010.
+        try {
+          const today = await getTodayNutrition()
+          let goal = today?.goalCalories ?? null
+          if (goal == null) {
+            const stats = await api.get('/api/stats').then(r => r.data).catch(() => null)
+            goal = stats?.calorieGoal ?? null
+          }
+          if (goal != null) setGoalCalories(goal)
+        } catch { /* goal stays null → "no goal yet" after load */ }
         if (meals) {
           // Group meals by type and filter for today (local timezone, not UTC)
           const now = new Date()
@@ -110,6 +123,7 @@ export default function MealLogger() {
         console.error('Meal load error:', err)
         setError('Failed to load meals')
       } finally {
+        setGoalLoaded(true)
         setLoading(false)
       }
     }
@@ -556,7 +570,7 @@ export default function MealLogger() {
           <h2 className="ml-today-title">Today so far</h2>
           <div className="ml-today-top">
             <div className="ml-today-line">
-              {totals.calories} <span>/ {goalCalories ? `${goalCalories} kcal` : 'no goal yet'}</span>
+              {Number(totals.calories || 0).toLocaleString('en-GB')} <span>/ {goalCalories ? `${goalCalories.toLocaleString('en-GB')} kcal` : goalLoaded ? 'no goal yet' : '…'}</span>
             </div>
             <span className="ml-today-pct">
               {goalCalories ? `${Math.round((totals.calories / goalCalories) * 100)}% of goal` : '—'}
@@ -678,6 +692,12 @@ export default function MealLogger() {
             onClick={() => openSearch()}
           >＋ Log to {MEAL_LABELS[activeMeal]}</button>
         </div>
+        {/* Spacer so the fixed bar (phones) never covers the last meal
+            section: the bar floats 76px + safe-area above the viewport
+            bottom, and the page's own bottom padding alone is short of
+            that on notched phones. Zero-height on desktop, where the bar
+            is in-flow. */}
+        <div aria-hidden="true" className="ml-sticky-spacer" />
 
         {/* FOOD DETAIL — bottom sheet on ≤768px, centred modal on desktop. */}
         <SheetPortal>

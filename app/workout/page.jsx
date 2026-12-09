@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import { getExerciseInfo } from '../../lib/exercise-db'
 import { workoutCalories, nextWeightKg } from '../../lib/workout-energy'
+import { FINISH_ARM_MS, sessionExerciseForSave } from '../../lib/workout-session'
 import { mifflinBmr } from '../../lib/nutrition'
 import MuscleBodyMap from '../../components/workout/MuscleBodyMap'
 import EditorialMuscleExplorer from '../../components/workout/EditorialMuscleExplorer'
@@ -364,7 +365,10 @@ export default function WorkoutPage() {
   const armFinish = () => {
     setFinishArmed(true)
     if (finishArmTimer.current) clearTimeout(finishArmTimer.current)
-    finishArmTimer.current = setTimeout(() => setFinishArmed(false), 5000)
+    // FINISH_ARM_MS (30 s, lib/workout-session.js): two separate taps must
+    // both land — a 5 s window expired between taps in a slow/cloud
+    // browser, so Finish only worked on a double-click.
+    finishArmTimer.current = setTimeout(() => setFinishArmed(false), FINISH_ARM_MS)
   }
   useEffect(() => () => { if (finishArmTimer.current) clearTimeout(finishArmTimer.current) }, [])
   const [myWorkouts, setMyWorkouts] = useState([])
@@ -736,7 +740,7 @@ export default function WorkoutPage() {
       const t = localStorage.getItem('nutriai_token')
       if (!t || t === 'undefined' || t === 'null') { window.location.href = '/'; return }
     } catch { window.location.href = '/'; return }
-    // First tap arms the button (5 s window); second tap actually saves.
+    // First tap arms the button (30 s window); second tap actually saves.
     // No window.confirm() — it is silently dismissed in headless / cloud
     // browsers, which made Finish a dead end with zero feedback.
     if (!finishArmed) { armFinish(); return }
@@ -755,17 +759,17 @@ export default function WorkoutPage() {
     for (const idx of completedExercises) {
       const ex = activeWorkout.exercises[idx]
       // Turn 19 — per-set rows, not one flat weight/reps. Empty rows are
-      // dropped; an exercise with no logged sets is still recorded (flat
-      // template sets/reps, no weight) so the session is complete.
+      // dropped; an exercise with no logged sets is still recorded (name
+      // only) so the session is complete — but NEVER with the template
+      // prescription: sending { sets, reps } from the plan made History
+      // show "4×7" for a set the user never entered. sessionExerciseForSave
+      // sends only the sets actually logged (blank weight stays allowed
+      // and renders as bodyweight via formatSets).
       const rows = (exSets[idx] || []).map(s => ({
         weight: s.weight === '' || s.weight == null ? null : Number(s.weight),
         reps: s.reps === '' || s.reps == null ? null : Math.floor(Number(s.reps)),
       })).filter(s => (s.weight != null && Number.isFinite(s.weight)) || (s.reps != null && Number.isFinite(s.reps)))
-      if (rows.length) {
-        sessionExercises.push({ name: ex.name, sets: rows })
-      } else {
-        sessionExercises.push({ name: ex.name, sets: ex.sets || null, reps: parseReps(ex.reps) })
-      }
+      sessionExercises.push(sessionExerciseForSave(ex, rows))
       let bestOneRM = null
       let bestSet = null
       for (const r of rows) {
@@ -813,8 +817,11 @@ export default function WorkoutPage() {
         exercises: sessionExercises,
       })
       loadMyWorkouts()
+      // A saved workout awards XP — tell the sidebar (which only fetches
+      // XP on mount) to refresh instead of going stale until a reload.
+      try { window.dispatchEvent(new Event('nutriai:xp-changed')) } catch {}
       setFinishError('')
-      setFinishSuccess(`✅ ${activeWorkout.name} saved — ${completedExercises.length} exercise${completedExercises.length === 1 ? '' : 's'}, ${totalVolume} kcal (est.), ${Math.max(1, Math.round(timer / 60))} min.`)
+      setFinishSuccess(`✅ ${activeWorkout.name} saved — ${completedExercises.length} exercise${completedExercises.length === 1 ? '' : 's'}, ${totalVolume.toLocaleString('en-GB')} kcal (est.), ${Math.max(1, Math.round(timer / 60))} min.`)
       setTimeout(() => setFinishSuccess(''), 8000)
       setTimerRunning(false); setActiveWorkout(null); setExSets({})
     } catch (e) {
@@ -910,7 +917,7 @@ export default function WorkoutPage() {
                       {/* Stats */}
                       {[
                         { label:'TIME',     val:fmt(timer),        color:activeWorkout.color },
-                        { label:'CALORIES', val:`${totalVolume} kcal (est.)`, color:'#FF6B5E' },
+                        { label:'CALORIES', val:`${totalVolume.toLocaleString('en-GB')} kcal (est.)`, color:'#FF6B5E' },
                         { label:'DONE',     val:`${completedExercises.length}/${activeWorkout.exercises.length}`, color:'#B5E04A' },
                       ].map(s => (
                         <div key={s.label} style={{
@@ -1119,7 +1126,7 @@ export default function WorkoutPage() {
                                             input alone on line 2. */}
                                         <span className="wo-set-reps">
                                           <span style={{ color:'var(--text-muted)', fontSize:'0.9rem' }}>×</span>
-                                          <input type="number" min="0" step="1" placeholder={String(parseReps(ex.reps) || 'reps')} aria-label={`${ex.name} set ${si + 1} reps`}
+                                          <input type="number" min="0" step="1" placeholder="reps" aria-label={`${ex.name} set ${si + 1} reps`}
                                             value={r.reps ?? ''} onChange={e => setRow(si, 'reps', e.target.value)} style={mini} />
                                         </span>
                                         {rows.length > 1 && (
@@ -1779,7 +1786,7 @@ export default function WorkoutPage() {
                               <div style={{ color:'var(--text-primary)', fontSize:'1rem', fontWeight:700, fontFamily:"'Clash Display',sans-serif" }}>{w.name}</div>
                               <div style={{ color:'var(--text-muted)', fontSize:'0.78rem', marginTop:'2px' }}>
                                 {isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short', year:'numeric' })}
-                                {` · ${w.duration || 0} min · ${w.calories || 0} kcal${w.category ? ` · ${w.category}` : ''}`}
+                                {` · ${w.duration || 0} min · ${(w.calories || 0).toLocaleString('en-GB')} kcal${w.category ? ` · ${w.category}` : ''}`}
                               </div>
                             </div>
                             <div style={{ display:'flex', gap:'8px' }}>

@@ -777,13 +777,16 @@ export default function ProfilePage() {
                 {/* Tagline removed: it had no backend field, so edits were silently lost. */}
               </div>
 
-              {/* QUICK STATS — real backend values, never literals */}
+              {/* QUICK STATS — real backend values, never literals.
+                  Values use the theme token: the old per-stat literal
+                  colours (gold #FFD700 for Badges, lime #9DCE2C for Streak)
+                  are ~2:1 on a light chip and nearly invisible. */}
               <div className="pf-hero-pad" style={{ display:'flex', gap:'12px', flexWrap:'wrap' }}>
                 {[
-                  { val:(xpStats?.totalXP ?? 0).toLocaleString('en-GB'), label:'XP',         color:theme.primary  },
-                  { val:String(realStats?.streak ?? 0),     label:'Day Streak',  color:'#9DCE2C'      },
-                  { val:String(realStats?.totalWorkouts ?? 0), label:'Workouts', color:theme.secondary},
-                  { val:String(realStats?.totalBadges ?? 0),  label:'Badges',      color:'#FFD700'      },
+                  { val:(xpStats?.totalXP ?? 0).toLocaleString('en-GB'), label:'XP' },
+                  { val:String(realStats?.streak ?? 0),     label:'Day Streak' },
+                  { val:String(realStats?.totalWorkouts ?? 0), label:'Workouts' },
+                  { val:String(realStats?.totalBadges ?? 0),  label:'Badges' },
                 ].map(s => (
                   <div key={s.label} style={{
                     background:'var(--border)',
@@ -791,7 +794,7 @@ export default function ProfilePage() {
                     borderRadius:'14px', padding:'10px 16px', textAlign:'center',
                     minWidth:'64px'
                   }}>
-                    <div style={{ color:s.color, fontFamily:"'Clash Display',sans-serif", fontSize:'1.2rem', fontWeight:900 }}>{s.val}</div>
+                    <div style={{ color:'var(--text-primary)', fontFamily:"'Clash Display',sans-serif", fontSize:'1.2rem', fontWeight:900 }}>{s.val}</div>
                     <div style={{ color:'var(--text-muted)', fontSize:'0.68rem', marginTop:'2px' }}>{s.label}</div>
                   </div>
                 ))}
@@ -998,19 +1001,25 @@ export default function ProfilePage() {
                       <h3 style={{ fontFamily:"'Clash Display',sans-serif", color: 'var(--text-primary)', fontSize:'1.05rem', fontWeight:700, margin:'0 0 20px' }}>
                         🔐 Account
                       </h3>
+                      {/* Values use the theme token, not per-row literal
+                          colours: gold #FFD700 ("Plan Free") and pale cyan
+                          #B5E5F2 ("0 meals") on a light card are ~1.5:1 and
+                          nearly invisible in Light Mode. The icons keep
+                          their colours; the values stay legible in both
+                          themes. */}
                       {[
-                        { label:'Member Since', val: realStats?.memberSince ? new Date(realStats.memberSince).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }) : '—',  icon:'📅', color:theme.primary  },
-                        { label:'Plan',          val:'Free',    icon:'⭐', color:'#FFD700'      },
-                        { label:'Workouts',      val:`${realStats?.totalWorkouts ?? 0} completed`,     icon:'🏋️',color:theme.secondary},
-                        { label:'Meals Logged',  val:`${realStats?.totalMeals ?? 0} meals`,         icon:'🍽️',color:'#B5E5F2'      },
-                        { label:'Badges',        val:`${realStats?.totalBadges ?? 0} earned`,  icon:'🏅', color:'#A78BFA'     },
+                        { label:'Member Since', val: realStats?.memberSince ? new Date(realStats.memberSince).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }) : '—',  icon:'📅' },
+                        { label:'Plan',          val:'Free',    icon:'⭐' },
+                        { label:'Workouts',      val:`${realStats?.totalWorkouts ?? 0} completed`,     icon:'🏋️' },
+                        { label:'Meals Logged',  val:`${realStats?.totalMeals ?? 0} meals`,         icon:'🍽️' },
+                        { label:'Badges',        val:`${realStats?.totalBadges ?? 0} earned`,  icon:'🏅' },
                       ].map(s => (
                         <div key={s.label} style={{
                           display:'flex', justifyContent:'space-between', alignItems:'center',
                           padding:'10px 0', borderBottom:'1px solid var(--border)'
                         }}>
                           <span style={{ color:'var(--text-muted)', fontSize:'0.82rem' }}>{s.icon} {s.label}</span>
-                          <span style={{ color:s.color, fontWeight:700, fontSize:'0.82rem' }}>{s.val}</span>
+                          <span style={{ color:'var(--text-primary)', fontWeight:700, fontSize:'0.82rem' }}>{s.val}</span>
                         </div>
                       ))}
                     </div>
@@ -1212,7 +1221,10 @@ export default function ProfilePage() {
                         }}
                       >
                         <div style={{ fontSize:'1.4rem', marginBottom:'6px' }}>{s.icon}</div>
-                        <div style={{ color:s.color, fontFamily:"'Clash Display',sans-serif", fontSize:'1.5rem', fontWeight:900 }}>{s.val.toLocaleString()}</div>
+                        {/* Value in the theme token: the card keeps its
+                            colour as tint/border, but a #4FD3ED number on a
+                            near-white card is ~1.6:1 in Light Mode. */}
+                        <div style={{ color:'var(--text-primary)', fontFamily:"'Clash Display',sans-serif", fontSize:'1.5rem', fontWeight:900 }}>{s.val.toLocaleString()}</div>
                         <div style={{ color:'var(--text-muted)', fontSize:'0.7rem', marginTop:'2px' }}>{s.label} · {s.unit}</div>
                       </motion.div>
                     ))}

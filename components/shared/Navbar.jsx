@@ -6,22 +6,19 @@ import { Bell, Menu, Sun, Moon, PanelLeftClose, PanelLeftOpen } from 'lucide-rea
 import { glowPulse } from '../../lib/animations'
 import api, { localDayQuery } from '../../lib/api'
 import { tipForGoal } from '../../lib/meal-sync'
+import { getGreeting } from '../../lib/greeting'
 import useIsMobile from '../../lib/useIsMobile'
 import { useTheme } from './ThemeContext'
-
-function getGreeting() {
-  const hour = new Date().getHours()
-  if (hour < 12) return 'Good Morning'
-  if (hour < 17) return 'Good Afternoon'
-  return 'Good Evening'
-}
 
 export default function Navbar({ onMenuClick = () => {}, collapsed = false, onToggleCollapse = () => {} }) {
   const isMobile = useIsMobile()
   const { theme, toggleTheme } = useTheme()
   const pathname = usePathname()
-  const [userName, setUserName]     = useState('User')
-  const [userInitials, setUserInitials] = useState('U')
+  // No placeholder identity: both start null and the greeting/avatar stay
+  // blank (skeleton) until the real user loads. The old defaults ('User'
+  // / 'U') flashed "Good Morning, User" on first load for a real user.
+  const [userName, setUserName]     = useState(null)
+  const [userInitials, setUserInitials] = useState(null)
   const [streak, setStreak]         = useState(0)
   const [tip, setTip]               = useState(null)
 
@@ -30,9 +27,12 @@ export default function Navbar({ onMenuClick = () => {}, collapsed = false, onTo
       const user = localStorage.getItem('nutriai_user')
       if (user && user !== 'undefined') {
         const parsed = JSON.parse(user)
-        const name = parsed.name || 'User'
-        setUserName(name)
-        setUserInitials(name.split(' ').map(n => n[0]).join('').toUpperCase())
+        // Only a real name: a missing name leaves the skeleton up instead
+        // of flashing a placeholder 'User' / 'U'.
+        if (parsed.name) {
+          setUserName(parsed.name)
+          setUserInitials(parsed.name.split(' ').map(n => n[0]).join('').toUpperCase())
+        }
       }
     } catch (e) {}
 
@@ -140,7 +140,7 @@ export default function Navbar({ onMenuClick = () => {}, collapsed = false, onTo
               so the font size here is the desktop size — no isMobile ternary. */}
           <div className="navbar-greeting" style={{ minWidth: 0 }}>
           <h1 style={{ fontFamily: "'Clash Display', sans-serif", fontSize: '1.2rem', color: 'var(--text-primary)', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {getGreeting()}, {userName.split(' ')[0]} 👋
+            {userName ? <>{getGreeting()}, {userName.split(' ')[0]} 👋</> : <span aria-hidden="true" style={{ display: 'inline-block', width: '180px', height: '1.1rem', borderRadius: '6px', background: 'var(--track)', verticalAlign: 'middle' }} />}
           </h1>
           {tip && (
             <div style={{ marginTop: '4px' }}>
@@ -230,7 +230,7 @@ export default function Navbar({ onMenuClick = () => {}, collapsed = false, onTo
             animate={glowPulse.animate}
             transition={glowPulse.transition}
           >
-            {userInitials}
+            {userInitials || ''}
           </motion.div>
         </div>
       </div>

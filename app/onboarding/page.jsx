@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import NeonButton from '@/components/shared/NeonButton'
 import GlassCard from '@/components/shared/GlassCard'
 import { staggerContainer, fadeInUp } from '@/lib/animations'
-import { auth } from '@/lib/api'
+import { auth, isDemoUser } from '@/lib/api'
 import { weight as weightApi } from '@/lib/api'
 import { computeTargets } from '@/lib/nutrition'
 import ScenicBackdrop from '@/components/shared/ScenicBackdrop'
@@ -111,11 +111,23 @@ export default function OnboardingPage() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(DRAFT_KEY)
+      let draftName = ''
       if (raw) {
         const draft = JSON.parse(raw)
         if (draft && typeof draft === 'object') {
           setFormData(prev => ({ ...prev, ...draft }))
           if (draft._step >= 1 && draft._step <= 6) setCurrentStep(draft._step)
+          draftName = typeof draft.name === 'string' ? draft.name.trim() : ''
+        }
+      }
+      // Pre-fill the name from the account (given at sign-up): a fresh
+      // signup has no draft, so the field used to start blank even though
+      // the account already knows the name. Never pre-fill the demo
+      // placeholder 'Demo Guest' — a guest types their own name.
+      if (!draftName) {
+        const cached = auth.getCurrentUser?.()
+        if (cached?.name && !isDemoUser(cached)) {
+          setFormData(prev => ({ ...prev, name: prev.name || cached.name }))
         }
       }
     } catch {}
@@ -198,7 +210,7 @@ export default function OnboardingPage() {
       for (const f of ['isPregnant', 'hasDiabetes', 'hasEatingDisorder']) {
         if (formData[f]) healthFlags[f] = true
       }
-      await auth.updateProfile({
+      const profileRes = await auth.updateProfile({
         name: formData.name.trim(),
         gender: formData.gender,
         dob: `${birthYear}-01-01`,
@@ -217,6 +229,16 @@ export default function OnboardingPage() {
           targetWeightPace: pace,
         } : {}),
       })
+      // Keep the cached identity in sync (same as the Profile page): the
+      // Navbar reads only this cache, so without the sync it kept showing
+      // the login-time name ('Demo' from 'Demo Guest') while the dashboard
+      // and sidebar — which fetch /api/auth/me — showed the name entered
+      // here. One consistent name everywhere after onboarding.
+      try {
+        const raw = localStorage.getItem('nutriai_user')
+        const cached = raw && raw !== 'undefined' ? JSON.parse(raw) : {}
+        localStorage.setItem('nutriai_user', JSON.stringify({ ...cached, name: profileRes.data?.name || formData.name.trim(), email: cached.email }))
+      } catch {}
       // Seed the first weigh-in so the weight trend chart and the coach's
       // learned TDEE have a starting point. Best-effort: onboarding must
       // not fail if this one call does.

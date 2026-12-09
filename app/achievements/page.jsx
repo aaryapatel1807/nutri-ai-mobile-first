@@ -489,7 +489,7 @@ export default function Achievements() {
               <div style={{ flex:1, minWidth:'200px', position:'relative' }}>
                 <input
                   type="text"
-                  placeholder="🔍 Search achievements..."
+                  placeholder="Search achievements..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   style={{

@@ -610,7 +610,7 @@ export default function RecipeMaker() {
                           </div>
                           <div style={{ display:'flex', gap:'20px', flexWrap:'wrap' }}>
                             {[
-                              { label:'Calories', val:`${aiResult.calories} kcal`, color:aiResult.color },
+                              { label:'Calories', val:`${Number(aiResult.calories).toLocaleString('en-GB')} kcal`, color:aiResult.color },
                               { label:'Protein',  val:`${aiResult.protein}g`,      color:'#15B2CF' },
                               { label:'Time',     val:`${aiResult.time} min`,      color:'#22D3EE' },
                             ].map(s => (
@@ -845,7 +845,7 @@ export default function RecipeMaker() {
                         <div key={r.id} style={{ ...card(), padding:'20px' }}>
                           <div style={{ fontWeight:700, color:'var(--text-primary)', marginBottom:'6px' }}>{r.title}</div>
                           <div style={{ color:'var(--text-muted)', fontSize:'0.8rem', marginBottom:'14px' }}>
-                            {r.calories != null ? `${Math.round(r.calories)} kcal` : '—'}
+                            {r.calories != null ? `${Math.round(r.calories).toLocaleString('en-GB')} kcal` : '—'}
                             {r.protein != null ? ` · ${Math.round(r.protein)}g protein` : ''}
                           </div>
                           <div style={{ display:'flex', gap:'8px' }}>
