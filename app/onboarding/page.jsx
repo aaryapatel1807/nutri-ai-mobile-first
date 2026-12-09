@@ -10,6 +10,57 @@ import { weight as weightApi } from '@/lib/api'
 import { computeTargets } from '@/lib/nutrition'
 import ScenicBackdrop from '@/components/shared/ScenicBackdrop'
 
+// Trial slice 2 — onboarding mobile-first (mockups 02 + 03, PLAN §4 rows 02–03).
+// Phone-first CSS: 390px base, 16px gutters, one column, sticky bottom
+// actions, min-width enhancements only. No isMobile ternaries in this file.
+// Flow, validation, calorie/target maths and API calls are unchanged.
+const ONBOARDING_CSS = `
+.ob-root { position:relative; z-index:1; min-height:100dvh; display:flex; flex-direction:column; }
+/* ── thin progress bar + step dots, in flow at the top (never an absolute
+      overlay — the old absolute bar + centred card left a dead peach band
+      above the card on phones) ── */
+.ob-progress { position:relative; z-index:1; padding:16px 16px 0; }
+.ob-progress-track { height:4px; border-radius:99px; background:var(--track); overflow:hidden; }
+.ob-progress-fill { height:100%; border-radius:99px; background:var(--brand-gradient); transition:width .5s ease; }
+.ob-progress-dots { display:flex; justify-content:center; gap:8px; margin-top:12px; }
+.ob-progress-dot { width:10px; height:10px; border-radius:50%; background:var(--track); }
+.ob-progress-dot[data-state="current"] { background:var(--brand-gradient); }
+/* ── card: starts near the top on mobile, no vertical centring ── */
+.ob-main { flex:1; display:flex; flex-direction:column; padding:20px 16px 16px; }
+.ob-card-wrap { width:100%; max-width:600px; margin:0 auto; }
+.ob-card { padding:20px; }
+@media (min-width:768px) {
+  .ob-main { padding-top:32px; }
+  .ob-card { padding:40px; }
+}
+/* ── field labels (mockup 03) ── */
+.ob-label { display:block; color:var(--text-muted); font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; margin-bottom:8px; }
+.ob-sub { color:var(--text-muted); font-size:15px; line-height:1.5; margin-bottom:24px; }
+/* ── pills: wrap, never clip at the right edge (the "Other" fix). Each pill
+      is a >=48px touch target and flexes so Male/Female/Other all fit. ── */
+.ob-pillrow { display:flex; flex-wrap:wrap; gap:12px; }
+.ob-pill { flex:1 1 90px; min-height:48px; padding:10px 16px; border-radius:9999px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-primary); font-size:15px; font-weight:600; font-family:'Satoshi',sans-serif; cursor:pointer; transition:all .2s ease; white-space:nowrap; }
+.ob-pill--sel { background:linear-gradient(90deg, var(--pop-violet), var(--pop-coral)); color:#fff; border-color:transparent; }
+/* ── mission cards (mockup 02): 2x2 grid, selected = gradient border ── */
+.ob-missions { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (min-width:768px) { .ob-missions { gap:16px; } }
+.ob-mission { background:var(--bg-card); backdrop-filter:blur(20px) saturate(1.4); -webkit-backdrop-filter:blur(20px) saturate(1.4); border:1px solid var(--border); border-radius:24px; padding:16px; text-align:left; cursor:pointer; min-height:148px; display:flex; flex-direction:column; transition:all .2s ease; }
+.ob-mission--sel { border:2px solid transparent; background:linear-gradient(var(--card-solid), var(--card-solid)) padding-box, var(--brand-gradient) border-box; box-shadow:0 0 24px rgba(123,97,255,.28); }
+.ob-mission-icon { width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:28px; line-height:1; margin-bottom:12px; }
+.ob-mission-title { font-family:'Clash Display',sans-serif; color:var(--text-primary); font-size:17px; font-weight:600; }
+.ob-mission-desc { color:var(--text-muted); font-size:13px; margin-top:2px; line-height:1.4; }
+/* ── full-width option rows (activity step) ── */
+.ob-option { width:100%; display:flex; align-items:center; gap:16px; padding:16px; text-align:left; background:var(--bg-card); backdrop-filter:blur(20px) saturate(1.4); -webkit-backdrop-filter:blur(20px) saturate(1.4); border:1px solid var(--border); border-radius:24px; cursor:pointer; min-height:64px; transition:all .2s ease; }
+.ob-option--sel { border:2px solid var(--pop-violet); box-shadow:0 0 20px rgba(123,97,255,.35); }
+/* ── sticky bottom Back/Continue bar (mockups 02 + 03), thumb reach ── */
+.ob-actions { position:sticky; bottom:0; z-index:20; background:var(--glass-bg); backdrop-filter:blur(26px) saturate(1.6); -webkit-backdrop-filter:blur(26px) saturate(1.6); border-top:1px solid var(--card-border); box-shadow:inset 0 1px 0 var(--glass-highlight); padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.ob-actions-inner { max-width:600px; margin:0 auto; }
+.ob-actions-row { display:flex; gap:12px; }
+.ob-actions-row .btn-neon, .ob-actions-row .btn-ghost { min-height:52px; }
+.ob-continue { flex:1; }
+.ob-error { color:var(--pop-coral-deep); font-size:13px; margin-bottom:8px; text-align:center; }
+`
+
 export default function OnboardingPage() {
   const [currentStep, setCurrentStep] = useState(1)
   const [formData, setFormData] = useState({
@@ -276,393 +327,394 @@ export default function OnboardingPage() {
   })()
 
   return (
-      <div className="min-h-screen flex items-center justify-center p-4 relative" style={{ zIndex: 1 }}>
+    <div className="ob-root">
       <ScenicBackdrop />
-      {/* Progress Bar */}
-      <div className="absolute top-0 left-0 right-0">
-        <div className="h-1 bg-white/10">
+      {/* Progress Bar — thin gradient bar + step dots, in flow at the top */}
+      <div className="ob-progress">
+        <div className="ob-progress-track">
           <div
-            className="h-full transition-all duration-500 bg-[linear-gradient(90deg,var(--pop-coral),var(--pop-amber),var(--pop-lime),var(--pop-cyan),var(--pop-violet))]"
+            className="ob-progress-fill"
             style={{ width: `${(currentStep / 6) * 100}%` }}
           />
         </div>
-        <div className="flex justify-center gap-2 mt-4">
+        <div className="ob-progress-dots">
           {[1, 2, 3, 4, 5, 6].map((step) => {
             const sc = ['var(--pop-coral)', 'var(--pop-amber)', 'var(--pop-lime)', 'var(--pop-cyan)', 'var(--pop-violet)'][step - 1]
+            const state = step < currentStep ? 'done' : step === currentStep ? 'current' : 'todo'
             return (
-            <div
-              key={step}
-              className="w-2.5 h-2.5 rounded-full transition-all flex items-center justify-center"
-              style={step < currentStep
-                ? { background: sc }
-                : step === currentStep
-                  ? { border: `2px solid ${sc}`, background: 'transparent' }
-                  : { background: 'rgba(255,255,255,0.15)' }}
-            >
-              {step < currentStep && <span className="text-xs">✓</span>}
-            </div>
+              <div
+                key={step}
+                className="ob-progress-dot"
+                data-state={state}
+                style={state === 'done' ? { background: sc } : undefined}
+              />
             )
           })}
         </div>
       </div>
 
-      <motion.div
-        variants={staggerContainer}
-        initial="initial"
-        animate="animate"
-        className="max-w-[600px] w-full p-10"
-      >
-        <GlassCard className="w-full p-10">
-          <AnimatePresence mode="wait">
-            {/* STEP 1 */}
-            {currentStep === 1 && (
-              <motion.div
-                key="step1"
-                initial={{ x: 50, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: -50, opacity: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
-                  Let's get to know you 👋
-                </h2>
-                <div className="space-y-4">
-                  <input
-                    type="text"
-                    placeholder="Name"
-                    value={formData.name}
-                    onChange={(e) => updateFormData('name', e.target.value)}
-                    className="input-dark"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Age"
-                    value={formData.age}
-                    onChange={(e) => updateFormData('age', e.target.value)}
-                    className="input-dark"
-                  />
-                  <div className="flex gap-3">
-                    {['Male', 'Female', 'Other'].map((gender) => (
-                      <button
-                        key={gender}
-                        onClick={() => updateFormData('gender', gender)}
-                        className={`px-4 py-2 rounded-lg transition-all ${formData.gender === gender
-                          ? 'bg-gradient-to-r from-[var(--pop-violet)] to-[var(--pop-coral)] text-white'
-                          : 'glass text-[var(--text-primary)]'
-                          }`}
-                      >
-                        {gender}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {/* STEP 2 */}
-            {currentStep === 2 && (
-              <motion.div
-                key="step2"
-                initial={{ x: 50, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: -50, opacity: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
-                  Your body metrics 📏
-                </h2>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <input
-                      type="number"
-                      placeholder="Height (cm)"
-                      value={formData.height}
-                      onChange={(e) => updateFormData('height', e.target.value)}
-                      className="input-dark"
-                    />
-                    <input
-                      type="number"
-                      placeholder="Weight (kg)"
-                      value={formData.weight}
-                      onChange={(e) => updateFormData('weight', e.target.value)}
-                      className="input-dark"
-                    />
-                  </div>
-
-                  {/* Live BMI Card */}
-                  {formData.height && formData.weight && (
-                    <div className="glass p-6 text-center">
-                      <div
-                        className="font-display text-4xl"
-                        style={{ color: getBMIStatus(calculateBMI()).color }}
-                      >
-                        {calculateBMI()}
-                      </div>
-                      <div className="text-[var(--text-primary)] mt-2">
-                        {getBMIStatus(calculateBMI()).label}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Health flags (optional) — Turn 13 safety gate. A ticked
-                      box means the coach sets maintenance calories and asks
-                      the user to talk to a clinician before any deficit. */}
-                  <div className="glass p-4 space-y-2">
-                    <div className="text-[var(--text-muted)] text-xs font-semibold tracking-wide">HEALTH — OPTIONAL, ONLY IF IT APPLIES TO YOU</div>
-                    {formData.gender === 'Female' && (
-                      <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer">
-                        <input type="checkbox" checked={formData.isPregnant} onChange={(e) => updateFormData('isPregnant', e.target.checked)} />
-                        I am pregnant
-                      </label>
-                    )}
-                    <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer">
-                      <input type="checkbox" checked={formData.hasDiabetes} onChange={(e) => updateFormData('hasDiabetes', e.target.checked)} />
-                      I have diabetes
-                    </label>
-                    <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer">
-                      <input type="checkbox" checked={formData.hasEatingDisorder} onChange={(e) => updateFormData('hasEatingDisorder', e.target.checked)} />
-                      I have a history of an eating disorder
-                    </label>
-                    <div className="text-[var(--text-muted)] text-xs">These only change how the coach sets your targets — they are never shared or used for anything else.</div>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {/* STEP 3 */}
-            {currentStep === 3 && (
-              <motion.div
-                key="step3"
-                initial={{ x: 50, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: -50, opacity: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
-                  What's your mission? 🎯
-                </h2>
-                <div className="grid grid-cols-2 gap-4">
-                  {[
-                    { id: 'lose', emoji: '🔥', title: 'Lose Weight', desc: 'Burn fat, feel lighter' },
-                    { id: 'muscle', emoji: '💪', title: 'Build Muscle', desc: 'Get stronger, build mass' },
-                    { id: 'healthy', emoji: '🧘', title: 'Stay Healthy', desc: 'Maintain & feel great' },
-                    { id: 'fit', emoji: '🏃', title: 'Get Fit', desc: 'Boost stamina & energy' }
-                  ].map((goal) => (
-                    <button
-                      key={goal.id}
-                      onClick={() => updateFormData('goal', goal.id)}
-                      className={`glass p-4 text-left transition-all ${formData.goal === goal.id
-                        ? 'border-2 border-[var(--pop-violet)] shadow-[0_0_20px_rgba(123,97,255,0.35)]'
-                        : 'border border-white/10'
-                        }`}
-                    >
-                      <div className={`text-2xl mb-2 ${formData.goal === goal.id ? 'scale-120' : ''
-                        }`}>
-                        {goal.emoji}
-                      </div>
-                      <div className="font-display text-[var(--text-primary)]">{goal.title}</div>
-                      <div className="text-[var(--text-muted)] text-sm">{goal.desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-
-            {/* STEP 4 */}
-            {currentStep === 4 && (
-              <motion.div
-                key="step4"
-                initial={{ x: 50, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: -50, opacity: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
-                  How do you eat? 🌿
-                </h2>
-                <div className="flex flex-wrap gap-3">
-                  {[
-                    { id: 'vegetarian', emoji: '🌱', label: 'Vegetarian' },
-                    { id: 'vegan', emoji: '🌿', label: 'Vegan' },
-                    { id: 'nonveg', emoji: '🍗', label: 'Non-Veg' },
-                    { id: 'keto', emoji: '🥩', label: 'Keto' },
-                    { id: 'any', emoji: '🍽️', label: 'Any' }
-                  ].map((diet) => (
-                    <button
-                      key={diet.id}
-                      onClick={() => updateFormData('diet', diet.id)}
-                      className={`px-4 py-2 rounded-full transition-all ${formData.diet === diet.id
-                        ? 'bg-gradient-to-r from-[var(--pop-violet)] to-[var(--pop-coral)] text-white'
-                        : 'glass text-[var(--text-primary)]'
-                        }`}
-                    >
-                      <span className="mr-2">{diet.emoji}</span>
-                      {diet.label}
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-
-            {/* STEP 5 */}
-            {currentStep === 5 && (
-              <motion.div
-                key="step5"
-                initial={{ x: 50, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: -50, opacity: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
-                  How active are you? ⚡
-                </h2>
-                <div className="space-y-4">
-                  {[
-                    { id: 'beginner', emoji: '🐣', label: 'Beginner' },
-                    { id: 'intermediate', emoji: '⚡', label: 'Intermediate' },
-                    { id: 'advanced', emoji: '🔥', label: 'Advanced' }
-                  ].map((level) => (
-                    <button
-                      key={level.id}
-                      onClick={() => updateFormData('activity', level.id)}
-                      className={`w-full glass p-4 text-left transition-all flex items-center gap-4 ${formData.activity === level.id
-                        ? 'border-2 border-[var(--pop-violet)] shadow-[0_0_20px_rgba(123,97,255,0.35)]'
-                        : 'border border-white/10'
-                        }`}
-                    >
-                      <span className="text-2xl">{level.emoji}</span>
-                      <span className="font-display text-[var(--text-primary)]">{level.label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Target preview — floor + safety gate shown before saving */}
-                {previewTargets && (
-                  <div className="glass p-4 mt-4" style={{ borderColor: previewTargets.safetyGate.active ? 'rgba(255,176,32,0.5)' : undefined }}>
-                    <div className="text-[var(--text-primary)] font-semibold text-sm mb-1">
-                      Your targets: {previewTargets.calorieGoal.toLocaleString('en-GB')} kcal/day · {previewTargets.proteinGoal}g protein · {previewTargets.carbGoal}g carbs · {previewTargets.fatGoal}g fat
-                    </div>
-                    <div className="text-[var(--text-muted)] text-xs">
-                      TDEE ~{previewTargets.tdee.toLocaleString('en-GB')} kcal/day (Mifflin-St Jeor)
-                      {previewTargets.diet === 'keto' ? ' · Keto split: carbs capped at 40 g/day, fat fills the rest.' : ''}
-                    </div>
-                    {previewTargets.warnings.map((w, i) => (
-                      <div key={i} className="text-xs mt-2" style={{ color: 'var(--pop-amber)' }}>⚠️ {w}</div>
-                    ))}
-                    {previewTargets.safetyGate.active && previewTargets.safetyGate.reasons.map((r) => (
-                      <div key={r.code} className="text-xs mt-1" style={{ color: 'var(--pop-amber)' }}>⚕️ {r.text}</div>
-                    ))}
-                  </div>
-                )}
-              </motion.div>
-            )}
-
-            {/* STEP 6 — Turn 14: target weight + pace, then the plan summary
-                as a confirmation step. Nothing here is silent: the target is
-                typed by the user (the old ×0.9 number is only a suggestion),
-                the pace drives the calorie deficit, and the summary shows the
-                real computed targets before anything is saved. */}
-            {currentStep === 6 && (
-              <motion.div
-                key="step6"
-                initial={{ x: 50, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: -50, opacity: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
-                  Where are you headed? 🎯
-                </h2>
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-[var(--text-muted)] text-xs font-semibold tracking-wide">TARGET WEIGHT (KG)</label>
-                    <input
-                      type="number"
-                      placeholder="e.g. 65"
-                      value={formData.targetWeight}
-                      onChange={(e) => updateFormData('targetWeight', e.target.value)}
-                      className="input-dark mt-1"
-                    />
-                    {suggestedTarget && !formData.targetWeight && (
-                      <button
-                        type="button"
-                        onClick={() => updateFormData('targetWeight', String(suggestedTarget))}
-                        className="text-xs mt-2 text-[var(--text-muted)] underline underline-offset-2"
-                      >
-                        Suggested for your goal: {suggestedTarget} kg — tap to use it
-                      </button>
-                    )}
-                  </div>
-
-                  {paceOptions.length > 0 ? (
+      <main className="ob-main">
+        <motion.div
+          variants={staggerContainer}
+          initial="initial"
+          animate="animate"
+          className="ob-card-wrap"
+        >
+          <GlassCard padding="" className="ob-card">
+            <AnimatePresence mode="wait">
+              {/* STEP 1 — details (mockup 03) */}
+              {currentStep === 1 && (
+                <motion.div
+                  key="step1"
+                  initial={{ x: 50, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  exit={{ x: -50, opacity: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
+                    Let's get to know you 👋
+                  </h2>
+                  <div className="space-y-4">
                     <div>
-                      <label className="text-[var(--text-muted)] text-xs font-semibold tracking-wide">HOW FAST (KG PER WEEK)</label>
-                      <div className="flex flex-wrap gap-3 mt-2">
-                        {paceOptions.map((p) => (
+                      <label htmlFor="ob-name" className="ob-label">Name</label>
+                      <input
+                        id="ob-name"
+                        type="text"
+                        placeholder="Enter your name"
+                        value={formData.name}
+                        onChange={(e) => updateFormData('name', e.target.value)}
+                        className="input-dark"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="ob-age" className="ob-label">Age</label>
+                      <input
+                        id="ob-age"
+                        type="number"
+                        placeholder="Enter your age"
+                        value={formData.age}
+                        onChange={(e) => updateFormData('age', e.target.value)}
+                        className="input-dark"
+                      />
+                    </div>
+                    <div>
+                      <span className="ob-label">Gender</span>
+                      <div className="ob-pillrow">
+                        {['Male', 'Female', 'Other'].map((gender) => (
                           <button
-                            key={p}
-                            onClick={() => updateFormData('pace', String(p))}
-                            className={`px-4 py-2 rounded-full transition-all ${formData.pace === String(p)
-                              ? 'bg-gradient-to-r from-[var(--pop-violet)] to-[var(--pop-coral)] text-white'
-                              : 'glass text-[var(--text-primary)]'
-                              }`}
+                            key={gender}
+                            type="button"
+                            onClick={() => updateFormData('gender', gender)}
+                            className={`ob-pill ${formData.gender === gender ? 'ob-pill--sel' : ''}`}
                           >
-                            {p} kg/week
+                            {gender}
                           </button>
                         ))}
                       </div>
-                      <div className="text-[var(--text-muted)] text-xs mt-2">
-                        1 kg of body fat ≈ 7,700 kcal, so 0.5 kg/week means about 550 kcal/day under your maintenance. Faster than 1 kg/week is never prescribed.
-                      </div>
                     </div>
-                  ) : (
-                    <div className="text-[var(--text-muted)] text-sm">
-                      Your goal is to hold steady — no pace needed. Your target is your maintenance plan.
-                    </div>
-                  )}
-                </div>
+                  </div>
+                </motion.div>
+              )}
 
-                {/* Plan summary — the confirmation step. Computed from the
-                    target + pace above with the shared Turn 13 math. */}
-                {planTargets && (
-                  <div className="glass p-4 mt-4" style={{ borderColor: planTargets.safetyGate.active ? 'rgba(255,176,32,0.5)' : undefined }}>
-                    <div className="text-[var(--text-muted)] text-xs font-semibold tracking-wide mb-1">YOUR PLAN</div>
-                    <div className="text-[var(--text-primary)] font-semibold">
-                      {planTargets.calorieGoal.toLocaleString('en-GB')} kcal/day · {planTargets.proteinGoal}g protein · target {planTargets.targetWeight} kg
-                      {planTargets.weeksToTarget
-                        ? ` · ~${planTargets.weeksToTarget} weeks at ${planTargets.paceKgPerWeek} kg/week`
-                        : ' · maintain'}
+              {/* STEP 2 */}
+              {currentStep === 2 && (
+                <motion.div
+                  key="step2"
+                  initial={{ x: 50, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  exit={{ x: -50, opacity: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
+                    Your body metrics 📏
+                  </h2>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <input
+                        type="number"
+                        placeholder="Height (cm)"
+                        value={formData.height}
+                        onChange={(e) => updateFormData('height', e.target.value)}
+                        className="input-dark"
+                      />
+                      <input
+                        type="number"
+                        placeholder="Weight (kg)"
+                        value={formData.weight}
+                        onChange={(e) => updateFormData('weight', e.target.value)}
+                        className="input-dark"
+                      />
                     </div>
-                    <div className="text-[var(--text-muted)] text-xs mt-1">
-                      TDEE ~{planTargets.tdee.toLocaleString('en-GB')} kcal/day (Mifflin-St Jeor) · {planTargets.carbGoal}g carbs · {planTargets.fatGoal}g fat
+
+                    {/* Live BMI Card */}
+                    {formData.height && formData.weight && (
+                      <div className="glass p-6 text-center">
+                        <div
+                          className="font-display text-4xl"
+                          style={{ color: getBMIStatus(calculateBMI()).color }}
+                        >
+                          {calculateBMI()}
+                        </div>
+                        <div className="text-[var(--text-primary)] mt-2">
+                          {getBMIStatus(calculateBMI()).label}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Health flags (optional) — Turn 13 safety gate. A ticked
+                        box means the coach sets maintenance calories and asks
+                        the user to talk to a clinician before any deficit. */}
+                    <div className="glass p-4 space-y-2">
+                      <div className="text-[var(--text-muted)] text-xs font-semibold tracking-wide">HEALTH — OPTIONAL, ONLY IF IT APPLIES TO YOU</div>
+                      {formData.gender === 'Female' && (
+                        <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer">
+                          <input type="checkbox" checked={formData.isPregnant} onChange={(e) => updateFormData('isPregnant', e.target.checked)} />
+                          I am pregnant
+                        </label>
+                      )}
+                      <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer">
+                        <input type="checkbox" checked={formData.hasDiabetes} onChange={(e) => updateFormData('hasDiabetes', e.target.checked)} />
+                        I have diabetes
+                      </label>
+                      <label className="flex items-center gap-2 text-sm text-[var(--text-primary)] cursor-pointer">
+                        <input type="checkbox" checked={formData.hasEatingDisorder} onChange={(e) => updateFormData('hasEatingDisorder', e.target.checked)} />
+                        I have a history of an eating disorder
+                      </label>
+                      <div className="text-[var(--text-muted)] text-xs">These only change how the coach sets your targets — they are never shared or used for anything else.</div>
                     </div>
-                    {planTargets.warnings.map((w, i) => (
-                      <div key={i} className="text-xs mt-2" style={{ color: 'var(--pop-amber)' }}>⚠️ {w}</div>
-                    ))}
-                    {planTargets.safetyGate.active && planTargets.safetyGate.reasons.map((r) => (
-                      <div key={r.code} className="text-xs mt-1" style={{ color: 'var(--pop-amber)' }}>⚕️ {r.text}</div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* STEP 3 — mission (mockup 02) */}
+              {currentStep === 3 && (
+                <motion.div
+                  key="step3"
+                  initial={{ x: 50, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  exit={{ x: -50, opacity: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <h2 className="font-display text-2xl text-[var(--text-primary)] mb-2">
+                    What's your mission? 🎯
+                  </h2>
+                  <p className="ob-sub">Select the goal that matters most to you — you can change this later</p>
+                  <div className="ob-missions">
+                    {[
+                      { id: 'lose', emoji: '🔥', title: 'Lose Weight', desc: 'Burn fat, feel lighter', tint: 'var(--pop-amber-soft)' },
+                      { id: 'muscle', emoji: '💪', title: 'Build Muscle', desc: 'Get stronger, build mass', tint: 'var(--pop-coral-soft)' },
+                      { id: 'healthy', emoji: '🧘', title: 'Stay Healthy', desc: 'Maintain & feel great', tint: 'var(--pop-cyan-soft)' },
+                      { id: 'fit', emoji: '🏃', title: 'Get Fit', desc: 'Boost stamina & energy', tint: 'var(--pop-indigo-soft)' }
+                    ].map((goal) => (
+                      <button
+                        key={goal.id}
+                        type="button"
+                        onClick={() => updateFormData('goal', goal.id)}
+                        className={`ob-mission ${formData.goal === goal.id ? 'ob-mission--sel' : ''}`}
+                      >
+                        <span className="ob-mission-icon" style={{ background: goal.tint }}>{goal.emoji}</span>
+                        <span className="ob-mission-title">{goal.title}</span>
+                        <span className="ob-mission-desc">{goal.desc}</span>
+                      </button>
                     ))}
                   </div>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
+                </motion.div>
+              )}
 
-          {/* Navigation */}
-          <div className="flex justify-between mt-8">
+              {/* STEP 4 */}
+              {currentStep === 4 && (
+                <motion.div
+                  key="step4"
+                  initial={{ x: 50, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  exit={{ x: -50, opacity: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
+                    How do you eat? 🌿
+                  </h2>
+                  <div className="ob-pillrow">
+                    {[
+                      { id: 'vegetarian', emoji: '🌱', label: 'Vegetarian' },
+                      { id: 'vegan', emoji: '🌿', label: 'Vegan' },
+                      { id: 'nonveg', emoji: '🍗', label: 'Non-Veg' },
+                      { id: 'keto', emoji: '🥩', label: 'Keto' },
+                      { id: 'any', emoji: '🍽️', label: 'Any' }
+                    ].map((diet) => (
+                      <button
+                        key={diet.id}
+                        type="button"
+                        onClick={() => updateFormData('diet', diet.id)}
+                        className={`ob-pill ${formData.diet === diet.id ? 'ob-pill--sel' : ''}`}
+                      >
+                        <span className="mr-2">{diet.emoji}</span>
+                        {diet.label}
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+
+              {/* STEP 5 */}
+              {currentStep === 5 && (
+                <motion.div
+                  key="step5"
+                  initial={{ x: 50, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  exit={{ x: -50, opacity: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
+                    How active are you? ⚡
+                  </h2>
+                  <div className="space-y-4">
+                    {[
+                      { id: 'beginner', emoji: '🐣', label: 'Beginner' },
+                      { id: 'intermediate', emoji: '⚡', label: 'Intermediate' },
+                      { id: 'advanced', emoji: '🔥', label: 'Advanced' }
+                    ].map((level) => (
+                      <button
+                        key={level.id}
+                        type="button"
+                        onClick={() => updateFormData('activity', level.id)}
+                        className={`ob-option ${formData.activity === level.id ? 'ob-option--sel' : ''}`}
+                      >
+                        <span className="text-2xl">{level.emoji}</span>
+                        <span className="font-display text-[var(--text-primary)]">{level.label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Target preview — floor + safety gate shown before saving */}
+                  {previewTargets && (
+                    <div className="glass p-4 mt-4" style={{ borderColor: previewTargets.safetyGate.active ? 'rgba(255,176,32,0.5)' : undefined }}>
+                      <div className="text-[var(--text-primary)] font-semibold text-sm mb-1">
+                        Your targets: {previewTargets.calorieGoal.toLocaleString('en-GB')} kcal/day · {previewTargets.proteinGoal}g protein · {previewTargets.carbGoal}g carbs · {previewTargets.fatGoal}g fat
+                      </div>
+                      <div className="text-[var(--text-muted)] text-xs">
+                        TDEE ~{previewTargets.tdee.toLocaleString('en-GB')} kcal/day (Mifflin-St Jeor)
+                        {previewTargets.diet === 'keto' ? ' · Keto split: carbs capped at 40 g/day, fat fills the rest.' : ''}
+                      </div>
+                      {previewTargets.warnings.map((w, i) => (
+                        <div key={i} className="text-xs mt-2" style={{ color: 'var(--pop-amber)' }}>⚠️ {w}</div>
+                      ))}
+                      {previewTargets.safetyGate.active && previewTargets.safetyGate.reasons.map((r) => (
+                        <div key={r.code} className="text-xs mt-1" style={{ color: 'var(--pop-amber)' }}>⚕️ {r.text}</div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {/* STEP 6 — Turn 14: target weight + pace, then the plan summary
+                  as a confirmation step. Nothing here is silent: the target is
+                  typed by the user (the old ×0.9 number is only a suggestion),
+                  the pace drives the calorie deficit, and the summary shows the
+                  real computed targets before anything is saved. */}
+              {currentStep === 6 && (
+                <motion.div
+                  key="step6"
+                  initial={{ x: 50, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  exit={{ x: -50, opacity: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <h2 className="font-display text-2xl text-[var(--text-primary)] mb-8">
+                    Where are you headed? 🎯
+                  </h2>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-[var(--text-muted)] text-xs font-semibold tracking-wide">TARGET WEIGHT (KG)</label>
+                      <input
+                        type="number"
+                        placeholder="e.g. 65"
+                        value={formData.targetWeight}
+                        onChange={(e) => updateFormData('targetWeight', e.target.value)}
+                        className="input-dark mt-1"
+                      />
+                      {suggestedTarget && !formData.targetWeight && (
+                        <button
+                          type="button"
+                          onClick={() => updateFormData('targetWeight', String(suggestedTarget))}
+                          className="text-xs mt-2 text-[var(--text-muted)] underline underline-offset-2"
+                        >
+                          Suggested for your goal: {suggestedTarget} kg — tap to use it
+                        </button>
+                      )}
+                    </div>
+
+                    {paceOptions.length > 0 ? (
+                      <div>
+                        <label className="text-[var(--text-muted)] text-xs font-semibold tracking-wide">HOW FAST (KG PER WEEK)</label>
+                        <div className="ob-pillrow mt-2">
+                          {paceOptions.map((p) => (
+                            <button
+                              key={p}
+                              type="button"
+                              onClick={() => updateFormData('pace', String(p))}
+                              className={`ob-pill ${formData.pace === String(p) ? 'ob-pill--sel' : ''}`}
+                            >
+                              {p} kg/week
+                            </button>
+                          ))}
+                        </div>
+                        <div className="text-[var(--text-muted)] text-xs mt-2">
+                          1 kg of body fat ≈ 7,700 kcal, so 0.5 kg/week means about 550 kcal/day under your maintenance. Faster than 1 kg/week is never prescribed.
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-[var(--text-muted)] text-sm">
+                        Your goal is to hold steady — no pace needed. Your target is your maintenance plan.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Plan summary — the confirmation step. Computed from the
+                      target + pace above with the shared Turn 13 math. */}
+                  {planTargets && (
+                    <div className="glass p-4 mt-4" style={{ borderColor: planTargets.safetyGate.active ? 'rgba(255,176,32,0.5)' : undefined }}>
+                      <div className="text-[var(--text-muted)] text-xs font-semibold tracking-wide mb-1">YOUR PLAN</div>
+                      <div className="text-[var(--text-primary)] font-semibold">
+                        {planTargets.calorieGoal.toLocaleString('en-GB')} kcal/day · {planTargets.proteinGoal}g protein · target {planTargets.targetWeight} kg
+                        {planTargets.weeksToTarget
+                          ? ` · ~${planTargets.weeksToTarget} weeks at ${planTargets.paceKgPerWeek} kg/week`
+                          : ' · maintain'}
+                      </div>
+                      <div className="text-[var(--text-muted)] text-xs mt-1">
+                        TDEE ~{planTargets.tdee.toLocaleString('en-GB')} kcal/day (Mifflin-St Jeor) · {planTargets.carbGoal}g carbs · {planTargets.fatGoal}g fat
+                      </div>
+                      {planTargets.warnings.map((w, i) => (
+                        <div key={i} className="text-xs mt-2" style={{ color: 'var(--pop-amber)' }}>⚠️ {w}</div>
+                      ))}
+                      {planTargets.safetyGate.active && planTargets.safetyGate.reasons.map((r) => (
+                        <div key={r.code} className="text-xs mt-1" style={{ color: 'var(--pop-amber)' }}>⚕️ {r.text}</div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </GlassCard>
+        </motion.div>
+      </main>
+
+      {/* Sticky bottom Back/Continue bar — outside the card, thumb reach */}
+      <div className="ob-actions">
+        <div className="ob-actions-inner">
+          {(stepError || saveError) && <div className="ob-error">{stepError || saveError}</div>}
+          <div className="ob-actions-row">
             {currentStep > 1 && (
               <NeonButton variant="ghost" onClick={prevStep}>
                 ← Back
               </NeonButton>
             )}
-            <div className="flex-1" />
-            {(stepError || saveError) && <span className="text-red-400 text-sm self-center mr-3">{stepError || saveError}</span>}
-            <NeonButton onClick={nextStep} loading={finishing}>
+            <NeonButton onClick={nextStep} loading={finishing} className="ob-continue">
               {finishing ? 'Saving...' : currentStep === 6 ? "Let's Go! →" : "Continue →"}
             </NeonButton>
           </div>
-        </GlassCard>
-      </motion.div>
+        </div>
+      </div>
+      <style>{ONBOARDING_CSS}</style>
     </div>
   )
 }
