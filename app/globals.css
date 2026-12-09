@@ -525,3 +525,152 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
 .db-workout-split { display:grid; grid-template-columns:1fr; gap:16px; }
 .db-workout-split > * { min-width:0; }
 @media (min-width:769px) { .db-workout-split { grid-template-columns:1.15fr 1fr; } }
+
+/* ─── Trial slice 4: meal logger mobile-first (mockup 05, PLAN §4 row 05).
+       Phone base (390px), min-width enhancements only. No isMobile ternaries.
+       Food detail is a BOTTOM SHEET on ≤768px (audit pain point 8) and a
+       centred modal on desktop — the switch is pure CSS (.ml-sheet).
+       In-flow header/cards are position:relative + z-index:1: the fixed
+       ScenicBackdrop veil (z-index 0) paints OVER static in-flow content
+       (its fixed layer sits above the normal-flow layer), which is what
+       washed the old "Log Meal" header out in Light Mode — and the sparse
+       old header is what read as the large empty pastel band above the
+       content (audit pain point 10). The search-first layout below keeps
+       content dense from the top of the page.
+       Search-first: the search bar lives on the page (not in a modal), the
+       results card opens under the chips, and a sticky gradient bar at
+       thumb reach focuses the search. ─── */
+.ml-root { width:100%; margin:0; padding:0 4px 84px; position:relative; z-index:1; }
+@media (min-width:769px) { .ml-root { max-width:880px; margin:0 auto; padding-bottom:0; } }
+.ml-header { position:relative; z-index:1; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px; }
+.ml-header-text { min-width:0; flex:1; }
+.ml-title { font-family:'Clash Display',sans-serif; font-size:1.6rem; font-weight:700; color:var(--text-primary); margin:0; letter-spacing:-0.01em; }
+.ml-subtitle { color:var(--text-muted); margin:4px 0 0; font-size:0.9rem; }
+@media (min-width:769px) { .ml-title { font-size:2rem; } }
+.ml-header-actions { display:flex; gap:8px; flex-shrink:0; }
+.ml-icon-btn { min-width:48px; min-height:48px; padding:0 14px; border-radius:14px; background:rgba(255,107,94,0.1); border:1px solid rgba(255,107,94,0.3); color:var(--pop-coral); cursor:pointer; font-size:0.85rem; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-family:'Satoshi',sans-serif; }
+.ml-icon-btn[data-listening="true"] { background:rgba(255,107,94,0.25); border-color:var(--pop-coral); }
+/* Icon-only on phones (room for the subtitle on one line); labels return on desktop. */
+.ml-icon-btn-label { display:none; }
+@media (min-width:769px) { .ml-icon-btn-label { display:inline; } }
+/* Search-first bar (mockup 05): full-width, 52px, on the page itself. */
+.ml-search-wrap { position:relative; z-index:1; margin-bottom:12px; }
+.ml-search { display:flex; align-items:center; gap:8px; background:var(--input-bg); border:1px solid var(--input-border); border-radius:16px; padding:0 8px 0 16px; min-height:52px; }
+.ml-search:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px rgba(21,178,207,0.15); }
+.ml-search-icon { font-size:1.05rem; color:var(--text-muted); flex-shrink:0; }
+.ml-search input { flex:1; min-width:0; border:none; background:transparent; outline:none; color:var(--text-primary); font-size:1rem; font-family:'Satoshi',sans-serif; padding:14px 0; }
+.ml-search input::placeholder { color:var(--text-muted); }
+.ml-search-clear { min-width:44px; min-height:44px; border:none; background:none; color:var(--text-muted); cursor:pointer; font-size:0.95rem; border-radius:10px; }
+.ml-fav-toggle { min-width:48px; min-height:48px; border-radius:12px; cursor:pointer; font-size:1.15rem; background:var(--track); border:1px solid var(--border); }
+.ml-fav-toggle[data-active="true"] { background:rgba(255,176,32,0.15); border-color:var(--pop-amber); }
+/* Meal-type chips — wrap, never clip (mockup order: Breakfast, Lunch, Snacks, Dinner). */
+.ml-chips { position:relative; z-index:1; display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.ml-chip { min-height:48px; padding:10px 20px; border-radius:99px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-muted); font-weight:600; cursor:pointer; font-size:0.9rem; font-family:'Satoshi',sans-serif; display:inline-flex; align-items:center; gap:8px; }
+.ml-chip[data-active="true"] { background:linear-gradient(135deg,var(--pop-coral),var(--pop-amber)); border:none; color:#000; font-weight:700; }
+.ml-chip-count { background:rgba(255,107,94,0.2); border-radius:99px; padding:1px 8px; font-size:0.75rem; color:var(--pop-coral); }
+.ml-chip[data-active="true"] .ml-chip-count { background:var(--shadow-color); color:#000; }
+/* Glass card (reproduces the old inline `card` object, now in CSS). */
+.ml-card { background:var(--glass-bg); backdrop-filter:blur(26px) saturate(1.6); -webkit-backdrop-filter:blur(26px) saturate(1.6); border:1px solid var(--glass-border); border-radius:24px; padding:20px; box-shadow:var(--glass-shadow), inset 0 1px 0 var(--glass-highlight); position:relative; z-index:1; }
+@media (min-width:769px) { .ml-card { padding:24px; } }
+.ml-section-title { color:var(--text-muted); font-size:0.75rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin:14px 4px 8px; }
+/* Results card (page-level search results / recents / favorites). */
+.ml-results { margin-bottom:16px; }
+.ml-results-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.ml-results-title { font-family:'Clash Display',sans-serif; color:var(--text-primary); margin:0; font-size:1.25rem; }
+.ml-close-btn { background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.2rem; min-width:44px; min-height:44px; border-radius:10px; }
+.ml-custom-btn { width:100%; min-height:48px; padding:10px; background:rgba(123,97,255,0.1); border:1px dashed rgba(123,97,255,0.3); border-radius:12px; color:var(--pop-violet); cursor:pointer; margin-bottom:12px; font-size:0.85rem; font-weight:600; font-family:'Satoshi',sans-serif; }
+.ml-empty-hint { color:var(--text-muted); font-size:0.85rem; text-align:center; padding:24px 12px; }
+.ml-results-list { max-height:420px; overflow-y:auto; }
+/* Big tappable food rows with + buttons (mockup 05). */
+.ml-food-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:16px; cursor:pointer; margin-bottom:8px; border:1px solid var(--border); min-height:68px; }
+.ml-food-row:hover { background:rgba(255,107,94,0.05); }
+.ml-food-main { display:flex; align-items:center; gap:12px; min-width:0; flex:1; }
+.ml-food-emoji { width:48px; height:48px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:1.5rem; background:var(--track); border-radius:14px; }
+.ml-food-text { min-width:0; }
+.ml-food-name { color:var(--text-primary); font-size:0.95rem; font-weight:600; overflow-wrap:break-word; }
+.ml-food-sub { color:var(--text-muted); font-size:0.78rem; margin-top:2px; }
+.ml-food-side { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.ml-fav-btn { background:none; border:none; cursor:pointer; font-size:1.1rem; padding:8px; min-width:40px; min-height:44px; }
+.ml-food-kcal { text-align:right; }
+.ml-food-kcal b { color:var(--pop-coral); font-weight:700; font-size:1rem; display:block; }
+.ml-food-kcal span { color:var(--text-muted); font-size:0.72rem; }
+.ml-plus-btn { width:44px; height:44px; flex-shrink:0; border-radius:50%; border:none; background:linear-gradient(135deg,var(--pop-coral),var(--pop-amber)); color:#fff; font-size:1.35rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(255,107,94,0.35); }
+/* "Today so far" progress card (mockup 05). */
+.ml-today { margin-bottom:16px; }
+.ml-today-title { font-family:'Clash Display',sans-serif; font-size:1.3rem; font-weight:700; color:var(--text-primary); margin:0 0 6px; }
+.ml-today-top { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.ml-today-line { color:var(--text-primary); font-size:1rem; }
+.ml-today-line span { color:var(--text-muted); font-size:0.9rem; }
+.ml-today-pct { color:var(--pop-coral); font-size:0.9rem; font-weight:700; }
+.ml-today-bar { height:10px; background:var(--track); border-radius:99px; overflow:hidden; margin-top:12px; }
+.ml-today-fill { height:100%; background:linear-gradient(90deg,var(--pop-coral),var(--pop-amber)); border-radius:99px; box-shadow:0 0 10px rgba(255,107,94,0.4); }
+.ml-macros { display:flex; justify-content:space-around; margin-top:16px; padding-top:14px; border-top:1px solid var(--border); }
+.ml-macro { text-align:center; }
+.ml-macro b { font-family:'Clash Display',sans-serif; font-size:1.15rem; font-weight:700; display:block; }
+.ml-macro span { color:var(--text-muted); font-size:0.75rem; }
+/* Logged-meal groups — 1 column on phones, 2 across on desktop. */
+.ml-groups { display:grid; grid-template-columns:1fr; gap:12px; margin-bottom:16px; position:relative; z-index:1; }
+.ml-groups > * { min-width:0; }
+@media (min-width:769px) { .ml-groups { grid-template-columns:1fr 1fr; gap:16px; } }
+.ml-group-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; }
+.ml-group-title { font-family:'Clash Display',sans-serif; font-size:1rem; color:var(--text-primary); font-weight:600; }
+.ml-group-side { display:flex; align-items:center; gap:8px; }
+.ml-group-kcal { color:var(--text-muted); font-size:0.8rem; }
+.ml-add-btn { min-height:44px; padding:6px 14px; background:rgba(255,107,94,0.1); border:1px solid rgba(255,107,94,0.2); border-radius:10px; color:var(--pop-coral); cursor:pointer; font-size:0.8rem; font-weight:600; font-family:'Satoshi',sans-serif; }
+.ml-empty { text-align:center; padding:24px; color:var(--text-muted); font-size:0.85rem; border:1px dashed var(--border); border-radius:12px; }
+.ml-logged-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:12px; background:var(--track); margin-bottom:8px; border:1px solid var(--border); min-height:60px; }
+.ml-logged-main { display:flex; align-items:center; gap:10px; min-width:0; flex:1; }
+.ml-logged-emoji { font-size:1.4rem; flex-shrink:0; }
+.ml-logged-name { color:var(--text-primary); font-size:0.9rem; font-weight:500; overflow-wrap:break-word; }
+.ml-logged-sub { color:var(--text-muted); font-size:0.75rem; margin-top:2px; }
+.ml-logged-sub .ml-est { margin-left:6px; color:var(--pop-amber); font-weight:600; }
+.ml-logged-side { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.ml-logged-kcal { color:var(--pop-coral); font-weight:700; font-size:0.95rem; }
+.ml-delete-btn { min-width:40px; min-height:40px; background:rgba(255,59,48,0.1); border:1px solid rgba(255,59,48,0.2); border-radius:10px; padding:3px 8px; color:#FF3B30; cursor:pointer; font-size:0.8rem; }
+.ml-delete-btn:disabled { opacity:0.5; cursor:wait; }
+/* Banners (voice / save / scan notes). */
+.ml-banner { position:relative; z-index:1; margin-bottom:16px; padding:10px 16px; border-radius:12px; font-size:0.85rem; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.ml-banner--error { background:rgba(255,107,94,0.08); border:1px solid rgba(255,107,94,0.3); color:var(--pop-coral-deep); }
+.ml-banner--note { background:rgba(255,180,0,0.08); border:1px solid rgba(255,180,0,0.3); color:var(--text-muted); }
+.ml-banner button { background:none; border:none; cursor:pointer; font-size:1rem; color:inherit; min-width:40px; min-height:40px; }
+/* Sticky gradient log bar — fixed above the bottom nav on phones (thumb
+   reach), plain in-flow button on desktop where there is no bottom nav. */
+.ml-sticky-bar { position:fixed; left:16px; right:16px; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:110; }
+.ml-sticky-btn { width:100%; min-height:56px; border:none; border-radius:16px; background:var(--brand-gradient); color:#fff; font-weight:700; font-size:1rem; font-family:'Satoshi',sans-serif; cursor:pointer; box-shadow:0 8px 24px rgba(255,107,94,0.4); }
+.ml-sticky-btn:active { transform:scale(0.98); }
+@media (min-width:769px) { .ml-sticky-bar { position:static; margin:20px auto 0; max-width:480px; } }
+/* Bottom sheet on ≤768px, centred modal on desktop — one class pair for
+   the portion detail, custom food and camera sheets (PLAN §3). */
+.ml-sheet-overlay { position:fixed; inset:0; background:var(--shadow-color); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); z-index:130; display:flex; align-items:flex-end; justify-content:center; }
+.ml-sheet { width:100%; max-width:560px; max-height:88vh; max-height:88dvh; overflow-y:auto; background:var(--glass-bg); backdrop-filter:blur(26px) saturate(1.6); -webkit-backdrop-filter:blur(26px) saturate(1.6); border:1px solid var(--glass-border); border-bottom:none; border-radius:24px 24px 0 0; padding:12px 20px calc(20px + env(safe-area-inset-bottom)); box-shadow:var(--glass-shadow), inset 0 1px 0 var(--glass-highlight); }
+.ml-sheet-handle { width:40px; height:5px; border-radius:99px; background:var(--border); margin:0 auto 12px; }
+.ml-sheet-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.ml-sheet-title { font-family:'Clash Display',sans-serif; color:var(--text-primary); margin:0; font-size:1.25rem; }
+.ml-sheet-close { background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.2rem; min-width:44px; min-height:44px; }
+.ml-back-btn { background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:0.85rem; margin-bottom:12px; padding:6px 0; min-height:44px; }
+.ml-sheet-food { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.ml-sheet-food .ml-food-emoji { width:56px; height:56px; font-size:2rem; }
+.ml-sheet-food-name { color:var(--text-primary); font-weight:600; font-size:1rem; }
+.ml-sheet-food-sub { color:var(--text-muted); font-size:0.8rem; margin-top:2px; }
+.ml-portion-pills { display:flex; gap:8px; margin-bottom:16px; }
+.ml-portion-pill { flex:1; min-height:48px; padding:10px 0; border-radius:12px; cursor:pointer; font-weight:700; font-size:0.9rem; font-family:'Satoshi',sans-serif; background:var(--track); border:1px solid var(--border); color:var(--text-primary); }
+.ml-portion-pill[data-active="true"] { background:rgba(255,107,94,0.15); border-color:var(--pop-coral); color:var(--pop-coral); }
+.ml-portion-macros { display:flex; justify-content:space-around; padding:14px; border-radius:14px; margin-bottom:16px; background:rgba(255,107,94,0.06); border:1px solid var(--border); }
+.ml-portion-macros .ml-macro b { font-size:1.05rem; }
+.ml-log-btn { width:100%; min-height:52px; padding:13px; border-radius:14px; border:none; background:linear-gradient(135deg,var(--pop-coral),#FF8E53); color:#fff; font-weight:700; font-size:0.95rem; font-family:'Satoshi',sans-serif; cursor:pointer; }
+.ml-log-btn:disabled { opacity:0.6; cursor:wait; }
+.ml-field { margin-bottom:12px; }
+.ml-field label { color:var(--text-muted); font-size:0.8rem; display:block; margin-bottom:4px; }
+.ml-field-error { color:var(--pop-coral-deep); font-size:0.8rem; margin-top:4px; }
+.ml-input { background:var(--border); border:1px solid var(--border); border-radius:12px; padding:12px 16px; color:var(--text-primary); font-size:0.9rem; outline:none; width:100%; box-sizing:border-box; font-family:'Satoshi',sans-serif; }
+.ml-dropzone { border:2px dashed rgba(255,107,94,0.3); border-radius:16px; padding:40px; margin-bottom:20px; cursor:pointer; background:rgba(255,107,94,0.03); text-align:center; }
+.ml-dropzone[data-scanning="true"] { border:2px solid var(--pop-coral); cursor:wait; }
+.ml-scan-title { color:var(--pop-coral); font-size:0.9rem; font-weight:600; }
+.ml-scan-sub { color:var(--text-muted); font-size:0.8rem; margin-top:4px; }
+.ml-scan-error { color:var(--pop-coral-deep); font-size:0.8rem; margin-top:8px; }
+.ml-close-wide-btn { width:100%; min-height:48px; padding:12px; background:var(--track); border:1px solid var(--border); border-radius:12px; color:var(--text-primary); cursor:pointer; font-size:0.9rem; font-family:'Satoshi',sans-serif; }
+@media (min-width:769px) {
+  .ml-sheet-overlay { align-items:center; padding:20px; }
+  .ml-sheet { border-radius:24px; border-bottom:1px solid var(--glass-border); max-height:80vh; padding:24px; }
+  .ml-sheet-handle { display:none; }
+}
