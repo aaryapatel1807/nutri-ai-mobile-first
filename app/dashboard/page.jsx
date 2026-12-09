@@ -629,7 +629,7 @@ export default function Dashboard() {
         </div>
       </motion.div>
 
-      {/* ═══ STATS — 2x2 compact cards on phones (mockup 04), 4 across on
+      {/* ═══ STATS — stacked full-width cards on phones (1x4), 4 across on
           desktop. Same data, same actions, same retry paths as before. ═══ */}
       <div className="db-stats">
 
@@ -640,24 +640,28 @@ export default function Dashboard() {
             <span style={iconTile('rgba(6,182,212,0.15)', '#06B6D4')}><Droplets size={19} /></span>
             <span style={cardTitle}>Water</span>
           </div>
-          <div style={{ display: 'flex', gap: '5px', height: '52px', alignItems: 'flex-end', marginBottom: '8px' }}>
-            {[...Array(waterGoalGlasses)].map((_, i) => (
-              <motion.div key={i} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.3 + i * 0.05 }}
-                style={{ flex: 1, borderRadius: '4px', height: `${38 + (i % 3) * 14}%`,
-                  background: i < Math.floor(water) ? 'linear-gradient(180deg,#22D3EE,#0891B2)' : 'var(--track)',
-                  boxShadow: i < Math.floor(water) ? '0 0 8px rgba(6,182,212,0.4)' : 'none', transformOrigin: 'bottom' }} />
-            ))}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-            <div style={{ fontSize: '1.45rem', fontWeight: 700, color: '#06B6D4', fontFamily: "'Clash Display',sans-serif", fontVariantNumeric: 'tabular-nums' }}>
-              {Math.floor(water)}<span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>/{waterGoalGlasses} glasses</span>
+          <div className="db-stat-body">
+            <div className="db-stat-visual db-stat-visual-water" style={{ display: 'flex', gap: '5px', height: '52px', alignItems: 'flex-end', marginBottom: '8px' }}>
+              {[...Array(waterGoalGlasses)].map((_, i) => (
+                <motion.div key={i} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.3 + i * 0.05 }}
+                  style={{ flex: 1, borderRadius: '4px', height: `${38 + (i % 3) * 14}%`,
+                    background: i < Math.floor(water) ? 'linear-gradient(180deg,#22D3EE,#0891B2)' : 'var(--track)',
+                    boxShadow: i < Math.floor(water) ? '0 0 8px rgba(6,182,212,0.4)' : 'none', transformOrigin: 'bottom' }} />
+              ))}
             </div>
-            <motion.button whileTap={{ scale: 0.92 }} onClick={handleAddWater} disabled={addingWater}
-              style={{ border: 'none', borderRadius: '99px', padding: '7px 14px', cursor: addingWater ? 'wait' : 'pointer',
-                background: 'linear-gradient(135deg,#06B6D4,#0891B2)', color: '#fff', fontSize: '0.75rem', fontWeight: 700,
-                opacity: addingWater ? 0.6 : 1 }}>
-              {addingWater ? '…' : '+ Add'}
-            </motion.button>
+            <div className="db-stat-text">
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ fontSize: '1.45rem', fontWeight: 700, color: '#06B6D4', fontFamily: "'Clash Display',sans-serif", fontVariantNumeric: 'tabular-nums' }}>
+                  {Math.floor(water)}<span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>/{waterGoalGlasses} glasses</span>
+                </div>
+                <motion.button whileTap={{ scale: 0.92 }} onClick={handleAddWater} disabled={addingWater}
+                  style={{ border: 'none', borderRadius: '99px', padding: '7px 14px', cursor: addingWater ? 'wait' : 'pointer',
+                    background: 'linear-gradient(135deg,#06B6D4,#0891B2)', color: '#fff', fontSize: '0.75rem', fontWeight: 700,
+                    opacity: addingWater ? 0.6 : 1 }}>
+                  {addingWater ? '…' : '+ Add'}
+                </motion.button>
+              </div>
+            </div>
           </div>
           {(waterError || sectionErrors.water) && (
             <div style={{ marginTop: '10px', fontSize: '0.75rem', color: '#FF6B5E' }}>
@@ -674,28 +678,32 @@ export default function Dashboard() {
             <span style={iconTile('rgba(91, 91, 214,0.15)', '#5B5BD6')}><Moon size={19} /></span>
             <span style={cardTitle}>Sleep</span>
           </div>
-          <div style={{ height: '52px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {last7Nights.length > 0 ? (
-              <svg width="52" height="52" viewBox="0 0 72 72" role="img" aria-label={`Sleep ${lastNight ? lastNight.hours.toFixed(1) : '–'} hours of 8 hour target`}>
-                <circle cx="36" cy="36" r="30" fill="none" stroke="var(--track)" strokeWidth="8" />
-                <motion.circle cx="36" cy="36" r="30" fill="none" stroke="#5B5BD6" strokeWidth="8" strokeLinecap="round"
-                  transform="rotate(-90 36 36)"
-                  initial={{ strokeDasharray: `0 ${ringC}` }}
-                  animate={{ strokeDasharray: `${Math.min(1, lastNight ? lastNight.hours / 8 : 0) * ringC} ${ringC}` }}
-                  transition={{ duration: 1.6, ease: 'easeOut' }} />
-                <text x="36" y="41" textAnchor="middle" fill="var(--text-primary)" fontSize="15" fontWeight="700"
-                  fontFamily="'Clash Display',sans-serif">{lastNight ? `${Math.round((lastNight.hours / 8) * 100)}%` : '–'}</text>
-              </svg>
-            ) : (
-              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'var(--text-muted)', fontSize: '0.72rem' }}>No sleep logged</div>
-            )}
-          </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: 700, color: '#5B5BD6', fontFamily: "'Clash Display',sans-serif", fontVariantNumeric: 'tabular-nums' }}>
-            {lastNight ? lastNight.hours.toFixed(1) : '–'} <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>hrs/night</span>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-            {lastNight ? `Quality ${lastNight.quality || '–'}/5 · tap to log` : 'Tap to log sleep'}
+          <div className="db-stat-body">
+            <div className="db-stat-visual" style={{ height: '52px', marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {last7Nights.length > 0 ? (
+                <svg width="52" height="52" viewBox="0 0 72 72" role="img" aria-label={`Sleep ${lastNight ? lastNight.hours.toFixed(1) : '–'} hours of 8 hour target`}>
+                  <circle cx="36" cy="36" r="30" fill="none" stroke="var(--track)" strokeWidth="8" />
+                  <motion.circle cx="36" cy="36" r="30" fill="none" stroke="#5B5BD6" strokeWidth="8" strokeLinecap="round"
+                    transform="rotate(-90 36 36)"
+                    initial={{ strokeDasharray: `0 ${ringC}` }}
+                    animate={{ strokeDasharray: `${Math.min(1, lastNight ? lastNight.hours / 8 : 0) * ringC} ${ringC}` }}
+                    transition={{ duration: 1.6, ease: 'easeOut' }} />
+                  <text x="36" y="41" textAnchor="middle" fill="var(--text-primary)" fontSize="15" fontWeight="700"
+                    fontFamily="'Clash Display',sans-serif">{lastNight ? `${Math.round((lastNight.hours / 8) * 100)}%` : '–'}</text>
+                </svg>
+              ) : (
+                <div className="db-stat-empty" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: 'var(--text-muted)', fontSize: '0.72rem' }}>No sleep logged</div>
+              )}
+            </div>
+            <div className="db-stat-text">
+              <div style={{ fontSize: '1.45rem', fontWeight: 700, color: '#5B5BD6', fontFamily: "'Clash Display',sans-serif", fontVariantNumeric: 'tabular-nums' }}>
+                {lastNight ? lastNight.hours.toFixed(1) : '–'} <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>hrs/night</span>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                {lastNight ? `Quality ${lastNight.quality || '–'}/5 · tap to log` : 'Tap to log sleep'}
+              </div>
+            </div>
           </div>
         </motion.div>
 
@@ -707,34 +715,38 @@ export default function Dashboard() {
             <span style={iconTile('rgba(21, 178, 207,0.15)', '#15B2CF')}><Scale size={19} /></span>
             <span style={cardTitle}>Weight</span>
           </div>
-          <div style={{ height: '52px', marginBottom: '8px' }}>
-            {weightSpark ? (
-              <svg width="100%" height="52" viewBox="0 0 100 52" preserveAspectRatio="none" role="img" aria-label="Weight trend">
-                {weightSpark.length > 1 && (
-                  <polyline points={weightSpark.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#15B2CF" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+          <div className="db-stat-body">
+            <div className="db-stat-visual" style={{ height: '52px', marginBottom: '8px' }}>
+              {weightSpark ? (
+                <svg width="100%" height="52" viewBox="0 0 100 52" preserveAspectRatio="none" role="img" aria-label="Weight trend">
+                  {weightSpark.length > 1 && (
+                    <polyline points={weightSpark.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#15B2CF" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+                  )}
+                  {weightSpark.map((p, i) => (
+                    <circle key={i} cx={p.x} cy={p.y} r="3" fill={i === weightSpark.length - 1 ? '#15B2CF' : 'rgba(21,178,207,0.5)'} />
+                  ))}
+                </svg>
+              ) : (
+                <div className="db-stat-empty" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: 'var(--text-muted)', fontSize: '0.72rem' }}>No weight logged yet</div>
+              )}
+            </div>
+            <div className="db-stat-text">
+              <div style={{ fontSize: '1.45rem', fontWeight: 700, color: '#15B2CF', fontFamily: "'Clash Display',sans-serif", fontVariantNumeric: 'tabular-nums' }}>
+                {latestWeight ? `${Number(latestWeight.weight)} ` : '– '}
+                <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>kg</span>
+                {weightDelta !== null && (
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: weightDelta <= 0 ? '#7AA81E' : '#FF6B5E', marginLeft: '8px' }}>
+                    {weightDelta > 0 ? '+' : ''}{weightDelta.toFixed(1)} kg
+                  </span>
                 )}
-                {weightSpark.map((p, i) => (
-                  <circle key={i} cx={p.x} cy={p.y} r="3" fill={i === weightSpark.length - 1 ? '#15B2CF' : 'rgba(21,178,207,0.5)'} />
-                ))}
-              </svg>
-            ) : (
-              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'var(--text-muted)', fontSize: '0.72rem' }}>No weight logged yet</div>
-            )}
-          </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: 700, color: '#15B2CF', fontFamily: "'Clash Display',sans-serif", fontVariantNumeric: 'tabular-nums' }}>
-            {latestWeight ? `${Number(latestWeight.weight)} ` : '– '}
-            <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>kg</span>
-            {weightDelta !== null && (
-              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: weightDelta <= 0 ? '#7AA81E' : '#FF6B5E', marginLeft: '8px' }}>
-                {weightDelta > 0 ? '+' : ''}{weightDelta.toFixed(1)} kg
-              </span>
-            )}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', marginBottom: '10px' }}>
-            {latestWeight
-              ? `Last logged ${new Date(latestWeight.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-              : 'Log your first weigh-in below'}
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', marginBottom: '10px' }}>
+                {latestWeight
+                  ? `Last logged ${new Date(latestWeight.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+                  : 'Log your first weigh-in below'}
+              </div>
+            </div>
           </div>
           <LogWeight compact onSaved={loadWeight} />
           {sectionErrors.weight && (
@@ -749,23 +761,27 @@ export default function Dashboard() {
             <span style={iconTile('rgba(123, 97, 255,0.15)', '#7B61FF')}><Target size={19} /></span>
             <span style={cardTitle}>Day Score</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '52px', marginBottom: '8px' }}>
-            <svg width="64" height="64" viewBox="0 0 72 72">
-              <circle cx="36" cy="36" r="30" fill="none" stroke="var(--track)" strokeWidth="8" />
-              <motion.circle cx="36" cy="36" r="30" fill="none" stroke={scoreColor} strokeWidth="8" strokeLinecap="round"
-                transform="rotate(-90 36 36)"
-                initial={{ strokeDasharray: `0 ${ringC}` }}
-                animate={{ strokeDasharray: `${(dayScore / 100) * ringC} ${ringC}` }}
-                transition={{ duration: 1.6, ease: 'easeOut' }}
-                style={{ filter: `drop-shadow(0 0 6px ${scoreColor}66)` }} />
-              <text x="36" y="42" textAnchor="middle" fill="var(--text-primary)" fontSize="17" fontWeight="700"
-                fontFamily="'Clash Display',sans-serif" style={{ fontVariantNumeric: 'tabular-nums' }}>{dayScore}</text>
-            </svg>
+          <div className="db-stat-body">
+            <div className="db-stat-visual" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '52px', marginBottom: '8px' }}>
+              <svg width="64" height="64" viewBox="0 0 72 72">
+                <circle cx="36" cy="36" r="30" fill="none" stroke="var(--track)" strokeWidth="8" />
+                <motion.circle cx="36" cy="36" r="30" fill="none" stroke={scoreColor} strokeWidth="8" strokeLinecap="round"
+                  transform="rotate(-90 36 36)"
+                  initial={{ strokeDasharray: `0 ${ringC}` }}
+                  animate={{ strokeDasharray: `${(dayScore / 100) * ringC} ${ringC}` }}
+                  transition={{ duration: 1.6, ease: 'easeOut' }}
+                  style={{ filter: `drop-shadow(0 0 6px ${scoreColor}66)` }} />
+                <text x="36" y="42" textAnchor="middle" fill="var(--text-primary)" fontSize="17" fontWeight="700"
+                  fontFamily="'Clash Display',sans-serif" style={{ fontVariantNumeric: 'tabular-nums' }}>{dayScore}</text>
+              </svg>
+            </div>
+            <div className="db-stat-text">
+              <div style={{ fontSize: '1.45rem', fontWeight: 700, color: scoreColor, fontFamily: "'Clash Display',sans-serif" }}>
+                {dayScore}<span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>/100</span>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', letterSpacing: '0.08em', fontWeight: 700 }}>{scoreZone}</div>
+            </div>
           </div>
-          <div style={{ fontSize: '1.45rem', fontWeight: 700, color: scoreColor, fontFamily: "'Clash Display',sans-serif" }}>
-            {dayScore}<span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-muted)', fontFamily: "'Satoshi',sans-serif" }}>/100</span>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', letterSpacing: '0.08em', fontWeight: 700 }}>{scoreZone}</div>
         </motion.div>
       </div>
 

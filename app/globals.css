@@ -507,10 +507,21 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
 .db-hero-ring { display:flex; flex-direction:column; align-items:center; gap:8px; flex-shrink:0; }
 .db-hero-macros { width:100%; min-width:0; }
 @media (min-width:769px) { .db-hero { flex-direction:row; align-items:center; gap:32px; padding:28px; } .db-hero-macros { flex:1; } }
-/* Stats — 2x2 compact cards on phones (mockup 04), 4 across on desktop. */
-.db-stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+/* Stats — stacked full-width cards on phones (1x4), 4 across on desktop.
+   Same cards, same data, same actions — only the phone arrangement changed. */
+.db-stats { display:grid; grid-template-columns:1fr; gap:12px; margin-bottom:16px; }
 .db-stats > * { min-width:0; }
 .db-stat { padding:16px; display:flex; flex-direction:column; }
+/* Stat card body — vertical on desktop (narrow cards), horizontal row on
+   phones (full-width cards): visual left, numbers middle, action right. */
+.db-stat-body { display:block; }
+@media (max-width:768px) {
+  .db-stat-body { display:flex; align-items:center; gap:16px; }
+  .db-stat-visual { flex:0 0 72px; width:72px; min-width:0; margin-bottom:0 !important; }
+  .db-stat-visual-water { flex-basis:96px; width:96px; }
+  .db-stat-visual:has(> .db-stat-empty) { flex:1 1 110px; width:auto; }
+  .db-stat-text { flex:1; min-width:0; }
+}
 @media (min-width:769px) { .db-stats { grid-template-columns:repeat(4,1fr); gap:16px; } .db-stat { padding:20px; } }
 /* Today's meals — 1 column on phones, 3 across on desktop. */
 .db-meals { margin-bottom:16px; }
