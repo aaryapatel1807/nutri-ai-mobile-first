@@ -28,7 +28,7 @@ function VerifyEmailInner() {
     <div className="min-h-screen flex items-center justify-center p-4 relative" style={{ zIndex: 1 }}>
       <ScenicBackdrop />
       <div className="max-w-[520px] w-full">
-        <GlassCard className="w-full p-10 text-center">
+        <GlassCard className="w-full p-6 text-center">
           {state === 'verifying' && (
             <>
               <h2 className="font-display text-2xl text-[var(--text-primary)] mb-4">Verifying your email…</h2>

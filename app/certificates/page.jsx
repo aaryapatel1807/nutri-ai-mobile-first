@@ -66,12 +66,12 @@ export default function CertificatesPage() {
   const filtered = filter === 'all' ? certificates : certificates.filter((c) => c.category === filter)
 
   return (
-      <div className="min-h-screen bg-gradient-to-b from-[var(--bg-primary)] to-[var(--bg-primary)] p-6">
+      <div className="min-h-screen bg-gradient-to-b from-[var(--bg-primary)] to-[var(--bg-primary)] p-4">
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto">
           {/* Header */}
           <div className="mb-12">
-            <h1 className="text-4xl sm:text-5xl font-bold break-words text-[var(--text-primary)] mb-2">🏆 Certificates & Achievements</h1>
-            <p className="text-gray-400">Showcase your expertise and dedication to your health journey. Certificates are not issued yet — these are the planned tracks and their criteria.</p>
+            <h1 className="text-3xl sm:text-5xl font-bold break-words text-[var(--text-primary)] mb-2">🏆 Certificates & Achievements</h1>
+            <p className="text-[var(--text-muted)]">Showcase your expertise and dedication to your health journey. Certificates are not issued yet — these are the planned tracks and their criteria.</p>
           </div>
 
           {/* Filters */}
@@ -80,10 +80,10 @@ export default function CertificatesPage() {
               <button
                 key={cat}
                 onClick={() => setFilter(cat)}
-                className={`px-4 py-2 rounded-lg border transition-all whitespace-nowrap capitalize ${
+                className={`px-4 py-2 min-h-[44px] rounded-lg border transition-all whitespace-nowrap capitalize ${
                   filter === cat
                     ? 'bg-gradient-to-r from-[var(--pop-coral)] via-[var(--pop-amber)] to-[var(--pop-violet)] text-white border-transparent'
-                    : 'border-white/20 text-gray-300 hover:border-white/40'
+                    : 'border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--text-primary)]'
                 }`}
               >
                 {cat === 'all' ? 'All Certificates' : cat}
@@ -101,8 +101,8 @@ export default function CertificatesPage() {
                 transition={{ delay: idx * 0.1 }}
                 className="group"
               >
-                <div className="relative p-6 rounded-xl border backdrop-blur-sm transition-all duration-300 border-white/10 bg-white/5 hover:border-white/20">
-                  <div className="absolute top-3 right-3 bg-amber-500/20 text-amber-400 text-xs px-3 py-1 rounded-full">
+                <div className="relative p-6 rounded-xl border backdrop-blur-sm transition-all duration-300 border-[var(--card-border)] bg-[var(--bg-card)]">
+                  <div className="absolute top-3 right-3 bg-[var(--pop-amber-soft)] text-[var(--pop-amber-deep)] text-xs px-3 py-1 rounded-full">
                     Coming soon
                   </div>
 
@@ -111,16 +111,16 @@ export default function CertificatesPage() {
 
                   {/* Title & Description */}
                   <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">{cert.title}</h3>
-                  <p className="text-gray-400 text-sm mb-4">{cert.description}</p>
+                  <p className="text-[var(--text-muted)] text-sm mb-4">{cert.description}</p>
 
                   {/* Criteria */}
-                  <div className="mb-4 p-3 bg-white/5 rounded-lg border border-white/10">
-                    <p className="text-xs text-gray-400 font-semibold mb-2">TO EARN:</p>
-                    <p className="text-sm text-gray-300">{cert.criteria}</p>
+                  <div className="mb-4 p-3 bg-[var(--track)] rounded-lg border border-[var(--border)]">
+                    <p className="text-xs text-[var(--text-muted)] font-semibold mb-2">TO EARN:</p>
+                    <p className="text-sm text-[var(--text-primary)]">{cert.criteria}</p>
                   </div>
 
                   {/* Meta */}
-                  <div className="space-y-2 text-xs text-gray-400 mb-4">
+                  <div className="space-y-2 text-xs text-[var(--text-muted)] mb-4">
                     <div className="flex justify-between">
                       <span>Difficulty:</span>
                       <span
@@ -139,7 +139,7 @@ export default function CertificatesPage() {
 
                   {/* CTA — no issuance flow exists, so no working button is faked */}
                   <button disabled
-                    className="w-full py-2 rounded-lg font-semibold bg-white/5 text-gray-500 cursor-not-allowed"
+                    className="w-full py-3 min-h-[48px] rounded-lg font-semibold bg-[var(--track)] text-[var(--text-muted)] cursor-not-allowed"
                   >
                     Certificate issuance coming soon
                   </button>

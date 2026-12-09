@@ -76,7 +76,7 @@ function PostCard({ post, isOwn, onKudos, onDelete, deleteArmed }) {
               border: deleteArmed ? '1px solid rgba(255,107,107,0.5)' : 'none',
               cursor: 'pointer',
               color: deleteArmed ? '#FF6B6B' : 'var(--text-muted)',
-              padding: '0.4rem 0.6rem', borderRadius: 10,
+              padding: '0.4rem 0.6rem', minHeight: 44, minWidth: 44, borderRadius: 10,
               fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px',
             }}
             onMouseEnter={(e) => (e.currentTarget.style.color = '#FF6B6B')}
@@ -102,7 +102,7 @@ function PostCard({ post, isOwn, onKudos, onDelete, deleteArmed }) {
             display: 'flex', alignItems: 'center', gap: '0.45rem',
             background: liked ? 'rgba(46,125,255,0.14)' : 'transparent',
             border: liked ? '1px solid rgba(46,125,255,0.4)' : '1px solid var(--border)',
-            borderRadius: 999, padding: '0.45rem 0.9rem', cursor: 'pointer',
+            borderRadius: 999, padding: '0.45rem 0.9rem', minHeight: 44, cursor: 'pointer',
             color: liked ? 'var(--pop-coral-deep)' : 'var(--text-muted)',
             fontWeight: 700, fontSize: '0.85rem',
           }}
@@ -246,7 +246,7 @@ export default function CommunityPage() {
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
               background: 'linear-gradient(135deg, var(--pop-coral-deep), var(--pop-coral))', color: '#1A1714',
-              border: 'none', borderRadius: 999, padding: '0.65rem 1.4rem',
+              border: 'none', borderRadius: 999, padding: '0.65rem 1.4rem', minHeight: 48,
               fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem',
             }}
           >
@@ -285,7 +285,7 @@ export default function CommunityPage() {
   return (
     <div style={{ maxWidth: 680, margin: '0 auto', padding: '1.5rem 1rem 4rem', position: 'relative', zIndex: 1 }}>
       <ScenicBackdrop />
-      <header style={{ marginBottom: '1.4rem', display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+      <header style={{ marginBottom: '1.4rem', display: 'flex', alignItems: 'center', gap: '0.8rem', position: 'relative', zIndex: 1 }}>
         <div
           style={{
             width: 46, height: 46, borderRadius: 14,
@@ -341,7 +341,7 @@ export default function CommunityPage() {
               display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
               background: (!draft.trim() || overLimit || posting) ? 'var(--border)' : 'linear-gradient(135deg, var(--pop-coral-deep), var(--pop-coral))',
               color: (!draft.trim() || overLimit || posting) ? 'var(--text-muted)' : '#1A1714',
-              border: 'none', borderRadius: 999, padding: '0.6rem 1.3rem',
+              border: 'none', borderRadius: 999, padding: '0.6rem 1.3rem', minHeight: 48,
               fontWeight: 700, fontSize: '0.88rem',
               cursor: (!draft.trim() || overLimit || posting) ? 'not-allowed' : 'pointer',
               opacity: posting ? 0.7 : 1,
@@ -354,7 +354,7 @@ export default function CommunityPage() {
 
       {body}
 
-      <div style={{ marginTop: '1.6rem', display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+      <div style={{ marginTop: '1.6rem', display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.8rem', position: 'relative', zIndex: 1 }}>
         <Megaphone size={14} />
         <span>Be kind. Celebrate effort — every kudos counts.</span>
       </div>

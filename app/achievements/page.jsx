@@ -105,7 +105,7 @@ function BadgeCard({ badge, onClick, index }) {
         animate={hovered ? { scale:1.05 } : { scale:1 }}
         transition={{ duration:0.2 }}
         style={{
-          background: badge.unlocked ? rarity.bg : 'rgba(10,10,18,0.8)',
+          background: badge.unlocked ? rarity.bg : 'var(--bg-card)',
           backdropFilter:'blur(20px)',
           border:`1px solid ${badge.unlocked ? rarity.border : 'var(--border)'}`,
           borderRadius:'20px',
@@ -164,7 +164,7 @@ function BadgeCard({ badge, onClick, index }) {
               background: badge.unlocked ? rarity.bg : 'var(--border)',
               border:`1px solid ${badge.unlocked ? rarity.border : 'var(--border)'}`,
               borderRadius:'99px', padding:'2px 10px',
-              color: badge.unlocked ? rarity.color : '#4B5563',
+              color: badge.unlocked ? rarity.color : 'var(--text-muted)',
               fontSize:'0.65rem', fontWeight:700,
               textTransform:'uppercase', letterSpacing:'0.05em'
             }}>{badge.rarity}</span>
@@ -175,7 +175,7 @@ function BadgeCard({ badge, onClick, index }) {
                   key={i}
                   animate={badge.unlocked && hovered ? { scale:[1,1.4,1], opacity:[1,0.6,1] } : {}}
                   transition={{ delay:i*0.1, duration:0.4 }}
-                  style={{ fontSize:'0.6rem', color: badge.unlocked ? rarity.color : '#1F2937' }}
+                  style={{ fontSize:'0.6rem', color: badge.unlocked ? rarity.color : 'var(--text-muted)' }}
                 >★</motion.span>
               ))}
             </div>
@@ -184,13 +184,13 @@ function BadgeCard({ badge, onClick, index }) {
 
         <div style={{
           fontFamily:"'Clash Display',sans-serif",
-          color: badge.unlocked ? 'white' : '#4B5563',
+          color: badge.unlocked ? 'var(--text-primary)' : 'var(--text-muted)',
           fontSize:'0.9rem', fontWeight:700,
           marginBottom:'4px', transform:'translateZ(10px)'
         }}>{badge.name}</div>
 
         <div style={{
-          color: badge.unlocked ? 'var(--text-muted)' : '#374151',
+          color: 'var(--text-muted)',
           fontSize:'0.72rem', marginBottom:'12px',
           lineHeight:1.4, transform:'translateZ(8px)'
         }}>{badge.desc}</div>
@@ -230,7 +230,7 @@ function BadgeCard({ badge, onClick, index }) {
               />
             </div>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginTop:'6px' }}>
-              <span style={{ color:'#4B5563', fontSize:'0.65rem' }}>{badge.xp} XP</span>
+              <span style={{ color:'var(--text-muted)', fontSize:'0.65rem' }}>{badge.xp} XP</span>
               <span style={{ color:'var(--text-muted)', fontSize:'0.65rem' }}>Keep going!</span>
             </div>
           </div>
@@ -397,7 +397,7 @@ export default function Achievements() {
               <div>
                 <h1 style={{
                   fontFamily:"'Clash Display',sans-serif",
-                  fontSize:'2.8rem', fontWeight:800,
+                  fontSize:'clamp(1.7rem,7vw,2.8rem)', fontWeight:800,
                   margin:0, marginBottom:'8px',
                   background:'linear-gradient(135deg,#FFD700 0%,#FF6B5E 50%,#7B61FF 100%)',
                   WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent'
@@ -415,7 +415,7 @@ export default function Achievements() {
                 style={{
                   ...card,
                   padding:'24px',
-                  minWidth:'280px',
+                  minWidth:'min(280px,100%)', flex:'1 1 280px',
                   background:`linear-gradient(135deg, ${currentLevel.color}15 0%, transparent 100%)`,
                   border:`1px solid ${currentLevel.color}30`
                 }}
@@ -493,7 +493,7 @@ export default function Achievements() {
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   style={{
-                    width:'100%', padding:'12px 16px 12px 42px',
+                    width:'100%', padding:'13px 16px 13px 42px',
                     background:'var(--border)',
                     border:'1px solid var(--border)',
                     borderRadius:'14px',
@@ -515,7 +515,7 @@ export default function Achievements() {
                     style={{
                       background: activeCategory === cat ? '#7B61FF' : 'var(--border)',
                       border: activeCategory === cat ? '1px solid #7B61FF' : '1px solid var(--border)',
-                      borderRadius:'20px', padding:'8px 16px',
+                      borderRadius:'20px', padding:'12px 16px',
                       color: activeCategory === cat ? '#000' : 'var(--text-muted)',
                       fontSize:'0.85rem', fontWeight:600, cursor:'pointer',
                       transition:'all 0.2s'
@@ -535,7 +535,7 @@ export default function Achievements() {
                     style={{
                       background: activeFilter === filter ? 'linear-gradient(135deg,#FF6B5E,#FFB020)' : 'var(--border)',
                       border: activeFilter === filter ? '1px solid #FF6B5E' : '1px solid var(--border)',
-                      borderRadius:'20px', padding:'8px 16px',
+                      borderRadius:'20px', padding:'12px 16px',
                       color: activeFilter === filter ? '#000' : 'var(--text-muted)',
                       fontSize:'0.85rem', fontWeight:600, cursor:'pointer',
                       transition:'all 0.2s'
@@ -552,7 +552,7 @@ export default function Achievements() {
           </motion.div>
 
           {/* MAIN GRID */}
-          <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 320px', gap:'20px' }}>
+          <div className="s8-grid-1-320" style={{ display:'grid', gap:'20px' }}>
 
             {/* BADGES GRID */}
             <div>
@@ -674,6 +674,7 @@ export default function Achievements() {
               animate={{ opacity:1 }}
               exit={{ opacity:0 }}
               onClick={() => setSelectedBadge(null)}
+              className="s8-sheet-overlay"
               style={{
                 position:'fixed', top:0, right:0, bottom:0, left:modalLeft, zIndex:999,
                 background:'var(--shadow-color)', backdropFilter:'blur(8px)',
@@ -686,13 +687,14 @@ export default function Achievements() {
                 animate={{ opacity:1, scale:1, y:0 }}
                 exit={{ opacity:0, scale:0.8, y:50 }}
                 onClick={e => e.stopPropagation()}
+                className="s8-sheet-card"
                 style={{
                   ...card,
                   width:'100%',
                   padding:'32px',
                   background: selectedBadge.unlocked 
                     ? rarityOf(selectedBadge.rarity).bg 
-                    : 'rgba(10,10,18,0.95)',
+                    : 'var(--card-solid)',
                   border: selectedBadge.unlocked 
                     ? `1px solid ${rarityOf(selectedBadge.rarity).border}` 
                     : '1px solid var(--border)'
@@ -715,7 +717,7 @@ export default function Achievements() {
                   >{selectedBadge.emoji}</motion.div>
                   <div style={{
                     fontFamily:"'Clash Display',sans-serif",
-                    color: selectedBadge.unlocked ? 'white' : '#4B5563',
+                    color: selectedBadge.unlocked ? 'var(--text-primary)' : 'var(--text-muted)',
                     fontSize:'1.6rem', fontWeight:800, marginBottom:'8px'
                   }}>{selectedBadge.name}</div>
                   <div style={{
@@ -723,7 +725,7 @@ export default function Achievements() {
                     fontSize:'0.9rem', fontWeight:700, marginBottom:'4px'
                   }}>{selectedBadge.rarity} • {selectedBadge.category}</div>
                   <div style={{
-                    color: selectedBadge.unlocked ? 'var(--text-muted)' : '#374151',
+                    color: 'var(--text-muted)',
                     fontSize:'1rem', lineHeight:1.6
                   }}>{selectedBadge.desc}</div>
                 </div>

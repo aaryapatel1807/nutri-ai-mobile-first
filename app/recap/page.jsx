@@ -144,7 +144,7 @@ export default function RecapPage() {
           >← Back to Workouts</button>
           <h1 style={{
             fontFamily: "'Clash Display',sans-serif",
-            fontSize: '2.4rem', fontWeight: 800, margin: 0, marginBottom: '6px',
+            fontSize: 'clamp(1.6rem, 7vw, 2.4rem)', fontWeight: 800, margin: 0, marginBottom: '6px',
             background: 'linear-gradient(135deg, var(--text-primary) 0%, #FF6B5E 60%, #7B61FF 100%)',
             WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent'
           }}>
@@ -161,7 +161,7 @@ export default function RecapPage() {
                 key={r}
                 onClick={() => setRange(r)}
                 style={{
-                  padding: '8px 22px', borderRadius: '99px', cursor: 'pointer',
+                  padding: '12px 22px', borderRadius: '99px', cursor: 'pointer',
                   border: range === r ? 'none' : '1px solid var(--border)',
                   background: range === r ? 'linear-gradient(135deg,#FF6B5E,#FFB020 55%,#7B61FF)' : 'var(--bg-card)',
                   color: range === r ? '#000' : 'var(--text-muted)',

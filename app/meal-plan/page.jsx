@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import useIsMobile from '../../lib/useIsMobile'
 import api, { auth, localDayString, localDayQuery } from '../../lib/api'
 import ScenicBackdrop from '@/components/shared/ScenicBackdrop'
 import { MEAL_PLANS } from '../../lib/meal-plans'
@@ -75,7 +74,6 @@ const MACRO_TARGETS = Object.fromEntries(
 )
 
 export default function MealPlanPage() {
-  const isMobile = useIsMobile()
   const [activeTab, setActiveTab] = useState('plans')
   const [selectedPlan, setSelectedPlan] = useState(null)
   const [activeDay, setActiveDay] = useState('Monday')
@@ -302,7 +300,7 @@ export default function MealPlanPage() {
 
       <div style={{ width:'100%', position:'relative', zIndex:1 }}>
       <ScenicBackdrop />
-      <div style={{ maxWidth:'1200px', margin:'0 auto', padding:'0 20px 4px', position:'relative', zIndex:1 }}>
+      <div style={{ maxWidth:'1200px', margin:'0 auto', padding:'0 16px 4px', position:'relative', zIndex:1 }}>
         <div style={{ background:'rgba(255,180,0,0.08)', border:'1px solid rgba(255,180,0,0.25)', borderRadius:'12px',
           padding:'10px 14px', color:'var(--text-muted)', fontSize:'0.82rem' }}>
           Sample plans to browse — your nutrition, water and active plan below are real, but plan
@@ -332,7 +330,7 @@ export default function MealPlanPage() {
               <div>
                 <h1 style={{
                   fontFamily:"'Clash Display',sans-serif",
-                  fontSize:'2.4rem', fontWeight:800,
+                  fontSize:'clamp(1.7rem,7vw,2.4rem)', fontWeight:800,
                   margin:0, marginBottom:'6px',
                   background:'linear-gradient(135deg,var(--text-primary) 0%,#FFB020 60%,#FF6B5E 100%)',
                   WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent'
@@ -381,7 +379,7 @@ export default function MealPlanPage() {
                   whileTap={{ scale:0.97 }}
                   onClick={() => setActiveTab(tab.id)}
                   style={{
-                    padding:'9px 20px', borderRadius:'12px',
+                    padding:'12px 20px', borderRadius:'12px',
                     border: activeTab===tab.id ? 'none' : '1px solid var(--border)',
                     background: activeTab===tab.id
                       ? 'linear-gradient(135deg,#FFB020,#FF6B5E)'
@@ -581,7 +579,7 @@ export default function MealPlanPage() {
                               textAlign:'center', border:'1px solid var(--border)'
                             }}>
                               <div style={{ color:s.color, fontWeight:800, fontSize:'1.1rem' }}>{s.val}</div>
-                              <div style={{ color:'#374151', fontSize:'0.65rem', marginTop:'1px' }}>{s.label}</div>
+                              <div style={{ color:'var(--text-muted)', fontSize:'0.65rem', marginTop:'1px' }}>{s.label}</div>
                             </div>
                           ))}
                         </div>
@@ -609,7 +607,7 @@ export default function MealPlanPage() {
                     <motion.button key={p.id} whileHover={{ scale:1.05 }} whileTap={{ scale:0.95 }}
                       onClick={() => setActivePlanView(p)}
                       style={{
-                        padding:'7px 16px', borderRadius:'99px',
+                        padding:'11px 16px', borderRadius:'99px',
                         border: activePlanView?.id===p.id ? `1px solid ${p.color}50` : '1px solid var(--border)',
                         background: activePlanView?.id===p.id ? `${p.color}15` : 'var(--bg-card)',
                         color: activePlanView?.id===p.id ? p.color : 'var(--text-muted)',
@@ -789,7 +787,7 @@ export default function MealPlanPage() {
               <motion.div key="nutrition"
                 initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-20 }}
               >
-                <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '2fr 1fr', gap:'20px', marginBottom:'20px' }}>
+                <div className="s8-grid-2-1" style={{ display:'grid', gap:'20px', marginBottom:'20px' }}>
                   {/* Weekly chart */}
                   <div style={{ ...card, padding:'28px' }}>
                     <h3 style={{ fontFamily:"'Clash Display',sans-serif", color: 'var(--text-primary)', fontSize:'1.1rem', marginBottom:'20px' }}>
@@ -947,7 +945,7 @@ export default function MealPlanPage() {
                 initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-20 }}
               >
                 {/* Summary */}
-                <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3,1fr)', gap:'28px', marginBottom:'20px', width:'100%' }}>
+                <div className="s8-grid-3" style={{ display:'grid', gap:'28px', marginBottom:'20px', width:'100%' }}>
                   {[
                     { label:'Total Items',    val:Object.values(GROCERY_LIST).flat().length, icon:'🛒', color:'#FFB020' },
                     { label:'Est. Cost',      val:`₹${Object.values(GROCERY_LIST).flat().reduce((s,i)=>s+parseInt(i.price.replace(/[₹,]/g,'')),0).toLocaleString('en-IN')}`, icon:'💰', color:'#FFD700' },
@@ -1060,7 +1058,7 @@ export default function MealPlanPage() {
                   ))}
                 </div>
 
-                <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'20px', marginBottom:'20px' }}>
+                <div className="s8-grid-2" style={{ display:'grid', gap:'20px', marginBottom:'20px' }}>
 
                   {/* Big macro display */}
                   <div style={{ ...card, padding:'32px' }}>
@@ -1172,7 +1170,7 @@ export default function MealPlanPage() {
                   <h3 style={{ fontFamily:"'Clash Display',sans-serif", color: 'var(--text-primary)', fontSize:'1.1rem', marginBottom:'20px' }}>
                     ⏰ Optimal Meal Timing Guide
                   </h3>
-                  <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3,1fr)', gap:'16px' }}>
+                  <div className="s8-grid-3" style={{ display:'grid', gap:'16px' }}>
                     {[
                       { time:'6-8 AM',     label:'Wake Up Window',    cal:'20-25%',  focus:'Complex carbs + protein',    icon:'🌅', color:'#FFD700', tip:'Fuel morning metabolism' },
                       { time:'10-11 AM',   label:'Mid Morning',       cal:'10-15%',  focus:'Protein + light carbs',       icon:'☀️', color:'#15B2CF', tip:'Prevent muscle catabolism' },
@@ -1218,7 +1216,7 @@ export default function MealPlanPage() {
               <motion.div key="water"
                 initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-20 }}
               >
-                <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 2fr', gap:'20px', marginBottom:'20px' }}>
+                <div className="s8-grid-1-2" style={{ display:'grid', gap:'20px', marginBottom:'20px' }}>
 
                   {/* Big water tracker */}
                   <div style={{ ...card, padding:'32px', textAlign:'center',
@@ -1231,7 +1229,7 @@ export default function MealPlanPage() {
                     {waterError && (
                       <div style={{ color:'#FF6B5E', fontSize:'0.8rem', marginBottom:'12px' }}>{waterError}</div>
                     )}
-                    <div style={{ display:'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap:'12px', marginBottom:'24px' }}>
+                    <div className="s8-grid-4" style={{ display:'grid', gap:'12px', marginBottom:'24px' }}>
                       {[...Array(waterGoalGlasses)].map((_,i) => (
                         <motion.div
                           key={i}
@@ -1257,7 +1255,7 @@ export default function MealPlanPage() {
                               textShadow: i < waterGlasses ? '0 0 16px rgba(79, 211, 237,0.8)' : 'none'
                             }}
                           >💧</motion.div>
-                          <div style={{ color: i < waterGlasses ? '#4FD3ED' : '#374151', fontSize:'0.65rem', marginTop:'4px', fontWeight:600 }}>
+                          <div style={{ color: i < waterGlasses ? '#4FD3ED' : 'var(--text-muted)', fontSize:'0.65rem', marginTop:'4px', fontWeight:600 }}>
                             {i+1}
                           </div>
                         </motion.div>
@@ -1305,7 +1303,7 @@ export default function MealPlanPage() {
                     <h3 style={{ fontFamily:"'Clash Display',sans-serif", color: 'var(--text-primary)', fontSize:'1.1rem', marginBottom:'20px' }}>
                       🧬 Hydration Science
                     </h3>
-                    <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'16px' }}>
+                    <div className="s8-grid-2" style={{ display:'grid', gap:'16px' }}>
                       {[
                         { title:'Performance',  text:'Even 2% dehydration reduces strength by 10-15% and aerobic performance by 20%', icon:'💪', color:'#15B2CF' },
                         { title:'Fat Loss',      text:'Drinking 500ml before meals reduces calorie intake by 13% and boosts metabolism', icon:'🔥', color:'#1FA8C9' },
@@ -1342,7 +1340,7 @@ export default function MealPlanPage() {
                   <h3 style={{ fontFamily:"'Clash Display',sans-serif", color: 'var(--text-primary)', fontSize:'1.1rem', marginBottom:'20px' }}>
                     📅 Daily Hydration Schedule
                   </h3>
-                  <div style={{ display:'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap:'14px' }}>
+                  <div className="s8-grid-4" style={{ display:'grid', gap:'14px' }}>
                     {[
                       { time:'6:30 AM', amount:'500ml', reason:'Kickstart metabolism after overnight fast', icon:'🌅' },
                       { time:'9:00 AM', amount:'250ml', reason:'Mid-morning energy and focus', icon:'☀️' },
@@ -1399,6 +1397,7 @@ export default function MealPlanPage() {
           {selectedPlan && (
             <motion.div
               initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}
+              className="s8-sheet-overlay"
               style={{
                 position:'fixed', inset:0, zIndex:200,
                 background:'var(--shadow-color)',
@@ -1413,6 +1412,7 @@ export default function MealPlanPage() {
                 animate={{ scale:1, opacity:1, y:0 }}
                 exit={{ scale:0.8, opacity:0 }}
                 transition={{ type:'spring', stiffness:280, damping:24 }}
+                className="s8-sheet-card"
                 style={{
                   width:'100%', maxWidth:'780px',
                   maxHeight:'calc(100dvh - 40px)', overflowY:'auto', margin:'auto',
@@ -1461,7 +1461,7 @@ export default function MealPlanPage() {
                   </div>
 
                   {/* Stats */}
-                  <div style={{ display:'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(5,1fr)', gap:'12px', marginBottom:'28px' }}>
+                  <div className="s8-grid-5" style={{ display:'grid', gap:'12px', marginBottom:'28px' }}>
                     {[
                       { label:'Calories', val:selectedPlan.calories, unit:'kcal',   color:selectedPlan.color, icon:'🔥' },
                       { label:'Protein',  val:selectedPlan.protein,  unit:'g/day',  color:'#15B2CF',           icon:'💪' },

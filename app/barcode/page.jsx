@@ -2,13 +2,11 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import api from '../../lib/api'
-import useIsMobile from '../../lib/useIsMobile'
 import ScenicBackdrop from '@/components/shared/ScenicBackdrop'
 
 const MEAL_TYPES = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
 
 export default function BarcodeScanner() {
-  const isMobile = useIsMobile()
   const [cameraSupported] = useState(() => typeof window !== 'undefined' && 'BarcodeDetector' in window)
   const [cameraOn, setCameraOn] = useState(false)
   const [code, setCode] = useState('')
@@ -36,7 +34,7 @@ export default function BarcodeScanner() {
     background: 'var(--border)',
     border: '1px solid var(--border)',
     borderRadius: '12px',
-    padding: '12px 16px',
+    padding: '14px 16px',
     color: 'var(--text-primary)',
     fontSize: '0.9rem',
     outline: 'none',
@@ -150,7 +148,7 @@ export default function BarcodeScanner() {
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        style={{ marginBottom: '28px' }}
+        style={{ marginBottom: '28px', position: 'relative', zIndex: 1 }}
       >
         <h1 style={{
           fontFamily: "'Clash Display',sans-serif",
@@ -202,7 +200,7 @@ export default function BarcodeScanner() {
                 whileTap={{ scale: 0.97 }}
                 onClick={stopCamera}
                 style={{
-                  padding: '12px 24px', background: 'var(--border)',
+                  padding: '14px 24px', background: 'var(--border)',
                   border: '1px solid var(--border)', borderRadius: '12px',
                   color: 'var(--text-primary)', cursor: 'pointer',
                   fontSize: '0.9rem', fontWeight: 600
@@ -225,7 +223,7 @@ export default function BarcodeScanner() {
                     whileTap={{ scale: 0.97 }}
                     onClick={startCamera}
                     style={{
-                      padding: '12px 24px',
+                      padding: '14px 24px',
                       background: 'linear-gradient(135deg,var(--accent),var(--accent-glow))',
                       border: 'none', borderRadius: '12px',
                       color: '#000', fontWeight: 700, cursor: 'pointer',
@@ -250,7 +248,7 @@ export default function BarcodeScanner() {
                   onClick={() => lookup(code)}
                   disabled={loading || !code}
                   style={{
-                    padding: '12px 20px', flexShrink: 0,
+                    padding: '14px 20px', flexShrink: 0,
                     background: 'rgba(21, 178, 207,0.12)',
                     border: '1px solid rgba(21, 178, 207,0.35)',
                     borderRadius: '12px', color: 'var(--accent)',
@@ -272,7 +270,7 @@ export default function BarcodeScanner() {
               marginTop: '16px', padding: '10px 16px',
               background: 'rgba(46,125,255,0.08)',
               border: '1px solid rgba(46,125,255,0.3)',
-              borderRadius: '12px', color: '#1FA8C9', fontSize: '0.85rem'
+              borderRadius: '12px', color: 'var(--accent-deep)', fontSize: '0.85rem'
             }}>
             {error}
           </motion.div>
@@ -315,8 +313,8 @@ export default function BarcodeScanner() {
                 <img
                   src={product.image}
                   alt={product.name}
+                  className="s8-barcode-img"
                   style={{
-                    width: isMobile ? '100%' : '120px', height: isMobile ? '200px' : '120px',
                     objectFit: 'contain', borderRadius: '12px',
                     background: 'var(--border)', padding: '8px'
                   }}
@@ -350,9 +348,8 @@ export default function BarcodeScanner() {
             </div>
 
             {/* Macro grid */}
-            <div style={{
+            <div className="s8-grid-4" style={{
               display: 'grid',
-              gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)',
               gap: '12px', marginBottom: '20px'
             }}>
               {[
@@ -394,7 +391,7 @@ export default function BarcodeScanner() {
                   <button
                     onClick={scanAnother}
                     style={{
-                      padding: '10px 20px', background: 'var(--border)',
+                      padding: '14px 20px', background: 'var(--border)',
                       border: '1px solid var(--border)', borderRadius: '10px',
                       color: 'var(--text-primary)', cursor: 'pointer',
                       fontSize: '0.85rem', fontWeight: 600
@@ -404,7 +401,7 @@ export default function BarcodeScanner() {
                   <a
                     href="/meal-logger"
                     style={{
-                      padding: '10px 20px', background: 'rgba(21, 178, 207,0.12)',
+                      padding: '14px 20px', background: 'rgba(21, 178, 207,0.12)',
                       border: '1px solid rgba(21, 178, 207,0.35)', borderRadius: '10px',
                       color: 'var(--accent)', fontSize: '0.85rem', fontWeight: 700,
                       textDecoration: 'none'
@@ -423,7 +420,7 @@ export default function BarcodeScanner() {
                       whileTap={{ scale: 0.95 }}
                       onClick={() => setMealType(t)}
                       style={{
-                        padding: '8px 18px', borderRadius: '99px',
+                        padding: '11px 18px', borderRadius: '99px',
                         border: mealType === t ? 'none' : '1px solid var(--border)',
                         background: mealType === t
                           ? 'linear-gradient(135deg,var(--accent),var(--accent-glow))'
@@ -471,7 +468,7 @@ export default function BarcodeScanner() {
         )}
       </AnimatePresence>
 
-      <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '8px' }}>
+      <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '8px', position: 'relative', zIndex: 1 }}>
         Nutrition data from Open Food Facts — the free, open food database.
       </p>
     </div>

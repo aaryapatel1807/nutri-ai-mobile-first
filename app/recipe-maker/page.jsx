@@ -15,7 +15,6 @@ const withDbMacros = r => {
   if (!db) return r
   return { ...r, calories: db.kcal, protein: db.p, carbs: db.c, fat: db.f, dbServing: db.serving }
 }
-import useIsMobile from '../../lib/useIsMobile'
 import ScenicBackdrop from '@/components/shared/ScenicBackdrop'
 
 const RECIPES_RAW = [
@@ -63,7 +62,7 @@ const RECIPES_RAW = [
     id:6, name:'Avocado Egg Toast', image:'/images/recipes/avocado-egg-toast.webp', emoji:'🥑', time:10, calories:280,
     protein:12, carbs:24, fat:18, difficulty:'Easy', cuisine:'Western',
     tags:['Healthy Fats','Quick','Breakfast'],
-    color:'#B5E5F2', glow:'rgba(253,186,116,0.3)',
+    color:'#7AA81E', glow:'rgba(253,186,116,0.3)',
     ingredients:['2 Eggs','1 Avocado','Sourdough Bread','Cherry Tomatoes','Chili Flakes','Lime'],
     steps:['Toast sourdough','Mash avocado with lime','Poach or fry eggs','Top and season']
   },
@@ -74,7 +73,6 @@ const RECIPES = RECIPES_RAW.map(withDbMacros)
 const FILTERS = ['All','Indian','Western','Japanese','Healthy','Vegan','High Protein','Quick']
 
 export default function RecipeMaker() {
-  const isMobile = useIsMobile()
   const [search, setSearch] = useState('')
   const [activeFilter, setActiveFilter] = useState('All')
   const [selected, setSelected] = useState(null)
@@ -345,7 +343,7 @@ export default function RecipeMaker() {
               <div>
                 <h1 style={{
                   fontFamily:"'Clash Display',sans-serif",
-                  fontSize:'2.2rem', fontWeight:800,
+                  fontSize:'clamp(1.7rem,7vw,2.2rem)', fontWeight:800,
                   margin:0, marginBottom:'6px',
                   background:'linear-gradient(135deg, var(--text-primary) 0%, #7B61FF 100%)',
                   WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent'
@@ -361,7 +359,7 @@ export default function RecipeMaker() {
                 whileTap={{ scale:0.95 }}
                 onClick={() => setAiMode(!aiMode)}
                 style={{
-                  padding:'12px 24px',
+                  padding:'14px 24px',
                   background: aiMode
                     ? 'linear-gradient(135deg,#7B61FF,#22D3EE)'
                     : 'rgba(123, 97, 255,0.1)',
@@ -416,7 +414,7 @@ export default function RecipeMaker() {
                         flex:1, minWidth:'220px',
                         background:'var(--border)',
                         border:'1px solid var(--border)',
-                        borderRadius:'12px', padding:'12px 16px',
+                        borderRadius:'12px', padding:'14px 16px',
                         color:'var(--text-primary)', fontSize:'0.9rem',
                         outline:'none', fontFamily:"'Satoshi',sans-serif"
                       }}
@@ -427,7 +425,7 @@ export default function RecipeMaker() {
                       onClick={handleUrlImport}
                       disabled={urlLoading || !urlInput.trim()}
                       style={{
-                        padding:'12px 24px',
+                        padding:'14px 24px',
                         background:'linear-gradient(135deg,#7B61FF,#22D3EE)',
                         border:'none', borderRadius:'12px',
                         color:'#000', fontWeight:700, cursor:'pointer',
@@ -505,7 +503,7 @@ export default function RecipeMaker() {
                         />
                         <div style={{
                           position:'absolute', bottom:'12px', right:'12px',
-                          color:'#374151', fontSize:'0.75rem'
+                          color:'var(--text-muted)', fontSize:'0.75rem'
                         }}>{ingredients.length} chars</div>
                       </div>
 
@@ -520,7 +518,7 @@ export default function RecipeMaker() {
                             style={{
                               background:'var(--border)',
                               border:'1px solid var(--border)',
-                              borderRadius:'99px', padding:'5px 14px',
+                              borderRadius:'99px', padding:'10px 16px',
                               color:'var(--text-muted)', cursor:'pointer',
                               fontSize:'0.8rem',
                               fontFamily:"'Satoshi',sans-serif"
@@ -631,7 +629,7 @@ export default function RecipeMaker() {
                           style={{
                             background:`linear-gradient(135deg, ${aiResult.color}, ${aiResult.color}99)`,
                             border:'none', borderRadius:'14px',
-                            padding:'12px 24px', color:'#000',
+                            padding:'14px 24px', color:'#000',
                             fontWeight:700, cursor:'pointer',
                             fontFamily:"'Satoshi',sans-serif", fontSize:'0.9rem',
                             boxShadow:`0 4px 20px ${aiResult.glow}`
@@ -701,7 +699,7 @@ export default function RecipeMaker() {
                         whileTap={{ scale:0.95 }}
                         onClick={() => setActiveFilter(f)}
                         style={{
-                          padding:'7px 18px', borderRadius:'99px',
+                          padding:'11px 18px', borderRadius:'99px',
                           border: activeFilter===f ? 'none' : '1px solid var(--border)',
                           background: activeFilter===f
                             ? 'linear-gradient(135deg,#7B61FF,#22D3EE)'
@@ -718,9 +716,8 @@ export default function RecipeMaker() {
                 </div>
 
                 {/* RECIPE GRID */}
-                <div style={{
+                <div className="s8-grid-3" style={{
                   display:'grid',
-                  gridTemplateColumns: isMobile ? '1fr' : 'repeat(3,1fr)',
                   gap:'20px'
                 }}>
                   {filtered.map((recipe, i) => (
@@ -843,7 +840,7 @@ export default function RecipeMaker() {
                       Nothing saved yet — use AI Match or open a recipe and tap Save.
                     </div>
                   ) : (
-                    <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3,1fr)', gap:'16px' }}>
+                    <div className="s8-grid-3" style={{ display:'grid', gap:'16px' }}>
                       {myRecipes.map(r => (
                         <div key={r.id} style={{ ...card(), padding:'20px' }}>
                           <div style={{ fontWeight:700, color:'var(--text-primary)', marginBottom:'6px' }}>{r.title}</div>
@@ -880,6 +877,7 @@ export default function RecipeMaker() {
               initial={{ opacity:0 }}
               animate={{ opacity:1 }}
               exit={{ opacity:0 }}
+              className="s8-sheet-overlay"
               style={{
                 position:'fixed', inset:0, zIndex:200,
                 background:'var(--shadow-color)',
@@ -894,6 +892,7 @@ export default function RecipeMaker() {
                 animate={{ scale:1, opacity:1, y:0 }}
                 exit={{ scale:0.85, opacity:0, y:40 }}
                 transition={{ type:'spring', stiffness:300, damping:25 }}
+                className="s8-sheet-card"
                 style={{
                   width:'100%', maxWidth:'680px',
                   maxHeight:'calc(100dvh - 40px)', overflowY:'auto', margin:'auto',
@@ -911,14 +910,19 @@ export default function RecipeMaker() {
                   borderRadius:'28px 28px 0 0'
                 }}/>
 
-                <div style={{ padding:'32px' }}>
+                <div style={{ padding:'clamp(20px,4vw,32px)' }}>
+                  {/* Slice 8 — the photo used to sit INSIDE the header flex
+                      row with width:100%, so on a 390px phone it pushed the
+                      name + tags + close button off the right edge of the
+                      sheet (clipped). It is a full-width banner above the
+                      header row, as its marginBottom:20 always implied. */}
+                  {selected.image && (
+                    <img src={selected.image} alt={selected.name}
+                      style={{ width:'100%', height:220, objectFit:'cover', display:'block',
+                        borderRadius:'16px', marginBottom:'20px' }} />
+                  )}
                   {/* Header */}
                   <div style={{ display:'flex', justifyContent:'space-between', marginBottom:'24px' }}>
-                    {selected.image && (
-                      <img src={selected.image} alt={selected.name}
-                        style={{ width:'100%', height:220, objectFit:'cover', display:'block',
-                          borderRadius:'16px', marginBottom:'20px' }} />
-                    )}
                     <div style={{ display:'flex', alignItems:'center', gap:'16px' }}>
                       {!selected.image && (
                       <motion.div
@@ -953,7 +957,7 @@ export default function RecipeMaker() {
                       style={{
                         background:'var(--border)',
                         border:'1px solid var(--border)',
-                        borderRadius:'50%', width:'36px', height:'36px',
+                        borderRadius:'50%', width:'44px', height:'44px',
                         color:'var(--text-muted)', cursor:'pointer',
                         fontSize:'1rem', display:'flex',
                         alignItems:'center', justifyContent:'center',
@@ -962,8 +966,8 @@ export default function RecipeMaker() {
                   </div>
 
                   {/* Stats row */}
-                  <div style={{
-                    display:'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)',
+                  <div className="s8-grid-4" style={{
+                    display:'grid',
                     gap:'12px', marginBottom:'28px'
                   }}>
                     {[
@@ -990,7 +994,7 @@ export default function RecipeMaker() {
                   </div>
 
                   {/* Two column */}
-                  <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'20px' }}>
+                  <div className="s8-grid-2" style={{ display:'grid', gap:'20px' }}>
                     {/* Ingredients */}
                     <div>
                       <h3 style={{

@@ -51,12 +51,12 @@ export default function QuizzesPage() {
   ]
 
   return (
-      <div className="min-h-screen bg-gradient-to-b from-[var(--bg-primary)] to-[var(--bg-primary)] p-6">
+      <div className="min-h-screen bg-gradient-to-b from-[var(--bg-primary)] to-[var(--bg-primary)] p-4">
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto">
           {/* Header */}
           <div className="mb-12">
-            <h1 className="text-4xl sm:text-5xl font-bold break-words text-[var(--text-primary)] mb-2">📚 Knowledge Quizzes</h1>
-            <p className="text-gray-400">Test your fitness and nutrition knowledge. Quizzes are coming soon — previews below, no questions or XP rewards yet.</p>
+            <h1 className="text-3xl sm:text-5xl font-bold break-words text-[var(--text-primary)] mb-2">📚 Knowledge Quizzes</h1>
+            <p className="text-[var(--text-muted)]">Test your fitness and nutrition knowledge. Quizzes are coming soon — previews below, no questions or XP rewards yet.</p>
           </div>
 
           {/* Quiz Grid */}
@@ -69,16 +69,16 @@ export default function QuizzesPage() {
                 transition={{ delay: idx * 0.1 }}
                 className="group"
               >
-                <div className="relative p-6 rounded-xl border border-white/10 bg-white/5 hover:bg-[var(--track)] transition-all duration-300 backdrop-blur-sm">
+                <div className="relative p-6 rounded-xl border border-[var(--card-border)] bg-[var(--bg-card)] hover:bg-[var(--track)] transition-all duration-300 backdrop-blur-sm">
                   {/* Availability */}
-                  <div className="absolute top-3 right-3 bg-amber-500/20 text-amber-400 text-xs px-3 py-1 rounded-full">
+                  <div className="absolute top-3 right-3 bg-[var(--pop-amber-soft)] text-[var(--pop-amber-deep)] text-xs px-3 py-1 rounded-full">
                     Coming soon
                   </div>
 
                   {/* Content */}
                   <div className="text-4xl mb-3">{quiz.emoji}</div>
                   <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">{quiz.title}</h3>
-                  <p className="text-gray-400 text-sm mb-4">{quiz.description}</p>
+                  <p className="text-[var(--text-muted)] text-sm mb-4">{quiz.description}</p>
 
                   {/* Meta */}
                   <div className="flex items-center justify-between text-sm">
@@ -86,9 +86,9 @@ export default function QuizzesPage() {
                       <span className="px-2 py-1 bg-[var(--pop-amber)]/15 text-[#D97706] rounded text-xs">
                         {quiz.difficulty}
                       </span>
-                      <span className="text-gray-500">{quiz.questions} Qs</span>
+                      <span className="text-[var(--text-muted)]">{quiz.questions} Qs</span>
                     </div>
-                    <span className="text-yellow-400 font-semibold">+{quiz.reward} XP</span>
+                    <span className="text-[var(--pop-amber-deep)] font-semibold">+{quiz.reward} XP</span>
                   </div>
 
                 </div>
@@ -101,9 +101,9 @@ export default function QuizzesPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
-            className="mt-12 p-8 rounded-xl border border-[var(--pop-coral)]/30 bg-[var(--pop-coral)]/10 backdrop-blur-sm text-center"
+            className="mt-12 p-6 rounded-xl border border-[var(--pop-coral)]/30 bg-[var(--pop-coral)]/10 backdrop-blur-sm text-center"
           >
-            <p className="text-gray-300 mb-4">🎯 Quizzes with real questions, scoring and XP rewards are on the way — nothing here is scored or completed yet.</p>
+            <p className="text-[var(--text-muted)] mb-4">🎯 Quizzes with real questions, scoring and XP rewards are on the way — nothing here is scored or completed yet.</p>
           </motion.div>
         </motion.div>
       </div>

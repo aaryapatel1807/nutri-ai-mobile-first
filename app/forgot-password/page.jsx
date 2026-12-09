@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontFamily: "'Satoshi',sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontFamily: "'Satoshi',sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
       <div style={{ width: '100%', maxWidth: 440, background: 'var(--bg-card)', border: '1px solid var(--card-border)', borderRadius: 28, padding: '32px', boxSizing: 'border-box', boxShadow: 'var(--shadow)' }}>
         <div style={{ marginBottom: 12 }}><Wordmark size={40} /></div>
         <h1 style={{ margin: '0 0 8px', fontSize: '1.5rem', fontWeight: 800 }}>Forgot your password?</h1>

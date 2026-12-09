@@ -7,7 +7,7 @@ import Link from 'next/link'
 export default function LegalPage({ title, updated, children }) {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontFamily: "'Satoshi',sans-serif" }}>
-      <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 24px 80px' }}>
+      <div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 16px 80px' }}>
         <Link href="/" style={{ color: '#FF7A45', fontWeight: 700, textDecoration: 'none', fontSize: '0.9rem' }}>← Back to NutriAI</Link>
         <h1 style={{ margin: '24px 0 4px', fontSize: '2rem', fontWeight: 800, letterSpacing: '-0.01em' }}>{title}</h1>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0 0 28px' }}>Last updated: {updated}</p>
