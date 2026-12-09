@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import useIsMobile from '../../lib/useIsMobile'
 import { useTheme } from '../../components/shared/ThemeContext'
 import api, { auth, isDemoUser, weight as weightApi } from '../../lib/api'
 import { mifflinBmr, mifflinTdee, calorieFloorKcal, safetyGate, bmiOf, goalAdjustment } from '../../lib/nutrition'
@@ -120,7 +119,6 @@ function StatRing({ value, max, color, size=80, label, unit }) {
 
 /* ══════════ MAIN ══════════ */
 export default function ProfilePage() {
-  const isMobile = useIsMobile()
   const { theme: modeTheme, setTheme: setModeTheme } = useTheme()
   const [activeTab,      setActiveTab]       = useState('profile')
   // Neutral initial state: NO fake persona. Until the backend profile loads,
@@ -685,15 +683,15 @@ export default function ProfilePage() {
                   position:'absolute', top:'14px', right:'14px',
                   background:'var(--shadow-color)', backdropFilter:'blur(12px)',
                   border:'1px solid var(--border)',
-                  borderRadius:'10px', padding:'7px 14px',
+                  borderRadius:'10px', padding:'10px 14px', minHeight:'44px',
                   color:'var(--text-faint)', cursor:'pointer', fontSize:'0.78rem',
                   display:'flex', alignItems:'center', gap:'6px'
                 }}
               >🎨 Customize</motion.button>
             </div>
 
-            {/* AVATAR + INFO ROW */}
-            <div style={{ padding:'0 32px 28px', display:'flex', alignItems:'flex-end', gap:'24px', marginTop:'-52px', flexWrap:'wrap' }}>
+            {/* AVATAR + INFO ROW — pf-hero-row: tighter gutters on phones */}
+            <div className="pf-hero-row" style={{ display:'flex', alignItems:'flex-end', gap:'24px', marginTop:'-52px', flexWrap:'wrap' }}>
 
               {/* AVATAR */}
               <div style={{ position:'relative', flexShrink:0 }}>
@@ -746,14 +744,19 @@ export default function ProfilePage() {
                 </motion.div>
               </div>
 
-              {/* NAME & STATS */}
-              <div style={{ flex:1, paddingTop:'56px' }}>
+              {/* NAME & STATS — pf-hero-pad: no top pad on phones (the name
+                  sits below the avatar), 56px on desktop where it clears
+                  the -52px avatar overlap */}
+              <div className="pf-hero-pad" style={{ flex:1 }}>
                 <div style={{ display:'flex', alignItems:'center', gap:'12px', flexWrap:'wrap', marginBottom:'4px' }}>
+                  {/* Banner name: solid theme-token text. The old
+                      white→brand gradient clip rendered the name very
+                      light pink on the light banner — barely readable
+                      (the faint-text nit from the browser check). */}
                   <h1 style={{
                     fontFamily:"'Clash Display',sans-serif",
                     fontSize:'1.7rem', fontWeight:900, margin:0,
-                    background:`linear-gradient(135deg,white,${theme.primary})`,
-                    WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent'
+                    color:'var(--text-primary)'
                   }}>{profile.name}</h1>
                   {/* Level badge */}
                   <motion.div
@@ -775,7 +778,7 @@ export default function ProfilePage() {
               </div>
 
               {/* QUICK STATS — real backend values, never literals */}
-              <div style={{ display:'flex', gap:'12px', paddingTop:'56px', flexWrap:'wrap' }}>
+              <div className="pf-hero-pad" style={{ display:'flex', gap:'12px', flexWrap:'wrap' }}>
                 {[
                   { val:(xpStats?.totalXP ?? 0).toLocaleString('en-GB'), label:'XP',         color:theme.primary  },
                   { val:String(realStats?.streak ?? 0),     label:'Day Streak',  color:'#9DCE2C'      },
@@ -795,7 +798,7 @@ export default function ProfilePage() {
               </div>
 
               {/* EDIT / SAVE BUTTONS */}
-              <div style={{ display:'flex', gap:'10px', paddingTop:'56px' }}>
+              <div className="pf-hero-pad" style={{ display:'flex', gap:'10px', flexWrap:'wrap' }}>
                 {editMode ? (
                   <>
                     <motion.button
@@ -804,7 +807,7 @@ export default function ProfilePage() {
                       onClick={handleSave}
                       style={{
                         background:`linear-gradient(135deg,${theme.primary},${theme.secondary})`,
-                        border:'none', borderRadius:'12px', padding:'10px 22px',
+                        border:'none', borderRadius:'12px', padding:'10px 22px', minHeight:'48px',
                         color:'#000', fontWeight:800, cursor:'pointer', fontSize:'0.88rem',
                         fontFamily:"'Satoshi',sans-serif"
                       }}
@@ -819,7 +822,7 @@ export default function ProfilePage() {
                       style={{
                         background:'var(--border)',
                         border:'1px solid var(--border)',
-                        borderRadius:'12px', padding:'10px 18px',
+                        borderRadius:'12px', padding:'10px 18px', minHeight:'48px',
                         color:'var(--text-muted)', cursor:'pointer', fontSize:'0.88rem'
                       }}
                     >Cancel</motion.button>
@@ -832,7 +835,7 @@ export default function ProfilePage() {
                     style={{
                       background:'var(--border)',
                       border:`1px solid ${theme.primary}30`,
-                      borderRadius:'12px', padding:'10px 20px',
+                      borderRadius:'12px', padding:'10px 20px', minHeight:'48px',
                       color:theme.primary, cursor:'pointer', fontSize:'0.88rem',
                       fontWeight:600, display:'flex', alignItems:'center', gap:'7px'
                     }}
@@ -877,7 +880,7 @@ export default function ProfilePage() {
                 whileTap={{ scale:0.96 }}
                 onClick={()=>setActiveTab(tab.id)}
                 style={{
-                  padding:'9px 20px', borderRadius:'12px', cursor:'pointer',
+                  padding:'12px 18px', minHeight:'48px', borderRadius:'12px', cursor:'pointer',
                   border: activeTab===tab.id ? 'none' : '1px solid var(--border)',
                   background: activeTab===tab.id
                     ? `linear-gradient(135deg,${theme.primary},${theme.secondary})` 
@@ -897,7 +900,9 @@ export default function ProfilePage() {
               <motion.div key="profile"
                 initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-20 }}
               >
-                <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'20px' }}>
+                {/* pf-grid-2: one column on phones, two on desktop (was a
+                    JS breakpoint ternary) */}
+                <div className="pf-grid-2">
 
                   {/* Personal Info */}
                   <div style={{ ...card, padding:'28px' }}>
@@ -913,7 +918,7 @@ export default function ProfilePage() {
                             onClick={handleSave}
                             style={{
                               background:`linear-gradient(135deg,${theme.primary},${theme.secondary})`,
-                              border:'none', borderRadius:'10px', padding:'7px 14px',
+                              border:'none', borderRadius:'10px', padding:'10px 14px', minHeight:'44px',
                               color:'#000', fontWeight:800, cursor:'pointer', fontSize:'0.8rem',
                               fontFamily:"'Satoshi',sans-serif"
                             }}
@@ -925,7 +930,7 @@ export default function ProfilePage() {
                             style={{
                               background:'var(--border)',
                               border:'1px solid var(--border)',
-                              borderRadius:'10px', padding:'7px 12px',
+                              borderRadius:'10px', padding:'10px 12px', minHeight:'44px',
                               color:'var(--text-muted)', cursor:'pointer', fontSize:'0.8rem'
                             }}
                           >Cancel</motion.button>
@@ -938,7 +943,7 @@ export default function ProfilePage() {
                           style={{
                             background:'var(--border)',
                             border:`1px solid ${theme.primary}30`,
-                            borderRadius:'10px', padding:'7px 14px',
+                            borderRadius:'10px', padding:'10px 14px', minHeight:'44px',
                             color:theme.primary, cursor:'pointer', fontSize:'0.8rem',
                             fontWeight:600, display:'flex', alignItems:'center', gap:'6px'
                           }}
@@ -1035,7 +1040,7 @@ export default function ProfilePage() {
                           style={{
                             background:'transparent',
                             border:'1px solid rgba(79,211,237,0.3)',
-                            borderRadius:'8px', padding:'5px 14px',
+                            borderRadius:'8px', padding:'10px 14px', minHeight:'44px',
                             color:'#4FD3ED', cursor: exporting ? 'wait' : 'pointer', fontSize:'0.75rem', fontWeight:600,
                             opacity: exporting ? 0.6 : 1,
                           }}
@@ -1059,7 +1064,7 @@ export default function ProfilePage() {
                             style={{
                               background:'transparent',
                               border:'1px solid rgba(79,211,237,0.3)',
-                              borderRadius:'8px', padding:'5px 14px',
+                              borderRadius:'8px', padding:'10px 14px', minHeight:'44px',
                               color:'#4FD3ED', cursor: seedingDemo ? 'wait' : 'pointer', fontSize:'0.75rem', fontWeight:600,
                               opacity: seedingDemo ? 0.6 : 1, whiteSpace:'nowrap',
                             }}
@@ -1084,7 +1089,7 @@ export default function ProfilePage() {
                             style={{
                               background: resetDemoArmed ? '#EF4444' : 'transparent',
                               border:'1px solid rgba(239,68,68,0.4)',
-                              borderRadius:'8px', padding:'5px 14px',
+                              borderRadius:'8px', padding:'10px 14px', minHeight:'44px',
                               color: resetDemoArmed ? '#fff' : '#EF4444', cursor: resettingDemo ? 'wait' : 'pointer', fontSize:'0.75rem', fontWeight:600,
                               opacity: resettingDemo ? 0.6 : 1, whiteSpace:'nowrap',
                             }}
@@ -1108,7 +1113,7 @@ export default function ProfilePage() {
                           style={{
                             background: resetDataArmed ? '#EF4444' : 'transparent',
                             border:'1px solid rgba(239,68,68,0.4)',
-                            borderRadius:'8px', padding:'5px 14px',
+                            borderRadius:'8px', padding:'10px 14px', minHeight:'44px',
                             color: resetDataArmed ? '#fff' : '#EF4444', cursor: resettingData ? 'wait' : 'pointer', fontSize:'0.75rem', fontWeight:600,
                             opacity: resettingData ? 0.6 : 1, whiteSpace:'nowrap',
                           }}
@@ -1131,7 +1136,7 @@ export default function ProfilePage() {
                           style={{
                             background: deleteArmed ? '#EF4444' : 'transparent',
                             border:'1px solid rgba(239,68,68,0.4)',
-                            borderRadius:'8px', padding:'5px 14px',
+                            borderRadius:'8px', padding:'10px 14px', minHeight:'44px',
                             color: deleteArmed ? '#fff' : '#EF4444', cursor: deletingAccount ? 'wait' : 'pointer', fontSize:'0.75rem', fontWeight:600,
                             opacity: deletingAccount ? 0.6 : 1, whiteSpace:'nowrap',
                           }}
@@ -1349,7 +1354,7 @@ export default function ProfilePage() {
               <motion.div key="goals"
                 initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-20 }}
               >
-                <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'20px' }}>
+                <div className="pf-grid-2">
 
                   {/* Fitness Goal */}
                   <div style={{ ...card, padding:'28px' }}>
@@ -1367,7 +1372,7 @@ export default function ProfilePage() {
                         Target {profile.targetWeight} kg · maintaining (no pace set)
                       </div>
                     ) : null}
-                    <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'8px' }}>
+                    <div className="pf-grid-2" style={{ gap:'8px' }}>
                       {FITNESS_GOALS.map(g => (
                         <motion.button key={g}
                           whileHover={{ scale:1.03 }}
@@ -1393,7 +1398,7 @@ export default function ProfilePage() {
                   {/* Diet Type */}
                   <div style={{ ...card, padding:'28px' }}>
                     <h3 style={{ fontFamily:"'Clash Display',sans-serif", color: 'var(--text-primary)', fontSize:'1.05rem', fontWeight:700, margin:'0 0 16px' }}>🥗 Diet Type</h3>
-                    <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'8px' }}>
+                    <div className="pf-grid-2" style={{ gap:'8px' }}>
                       {DIET_TYPES.map(d => (
                         <motion.button key={d}
                           whileHover={{ scale:1.03 }}
@@ -1531,14 +1536,14 @@ export default function ProfilePage() {
               <motion.div key="appearance"
                 initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-20 }}
               >
-                <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'20px' }}>
+                <div className="pf-grid-2">
 
                   {/* Theme */}
                   <div style={{ ...card, padding:'28px' }}>
                     <h3 style={{ fontFamily:"'Clash Display',sans-serif", color: 'var(--text-primary)', fontSize:'1.05rem', fontWeight:700, margin:'0 0 18px' }}>
                       🎨 App Theme
                     </h3>
-                    <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap:'12px' }}>
+                    <div className="pf-grid-2" style={{ gap:'12px' }}>
                       {[
                         { id:'light', label:'Light', desc:'Warm paper · frosted glass', sw:['#F5F1E8','#FFFFFF','#15B2CF'] },
                         { id:'dark',  label:'Dark',  desc:'Warm charcoal · amber glow',  sw:['#141110','#221C17','#4FD3ED'] },
@@ -1581,7 +1586,8 @@ export default function ProfilePage() {
                       <h3 style={{ fontFamily:"'Clash Display',sans-serif", color: 'var(--text-primary)', fontSize:'1.05rem', fontWeight:700, margin:'0 0 16px' }}>
                         🧬 Avatar Style
                       </h3>
-                      <div style={{ display:'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap:'10px', marginBottom:'16px' }}>
+                      {/* pf-grid-4: 2 across on phones, 4 on desktop */}
+                      <div className="pf-grid-4" style={{ marginBottom:'16px' }}>
                         {AVATAR_STYLES.map(a => (
                           <motion.div key={a.id}
                             whileHover={{ scale:1.1, y:-4 }}
@@ -1785,34 +1791,35 @@ export default function ProfilePage() {
           </AnimatePresence>
         </div>
 
-        {/* ═══════════════ AVATAR MODAL ═══════════════ */}
+        {/* ═══════════════ AVATAR MODAL ═══════════════
+            pf-modal-wrap: bottom sheet on phones, centred card on desktop */}
         <AnimatePresence>
           {showAvatarModal && (
             <motion.div
+              className="pf-modal-wrap"
               initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}
               style={{
                 position:'fixed', inset:0, zIndex:300,
                 background:'var(--shadow-color)', backdropFilter:'blur(16px)',
-                display:'flex', alignItems:'center', justifyContent:'center', padding:'20px'
+                display:'flex', justifyContent:'center'
               }}
               onClick={e=>e.target===e.currentTarget&&setShowAvatarModal(false)}
             >
               <motion.div
+                className="pf-modal"
                 initial={{ scale:0.7, opacity:0, y:60 }}
                 animate={{ scale:1, opacity:1, y:0 }}
                 exit={{ scale:0.7, opacity:0 }}
                 transition={{ type:'spring', stiffness:260, damping:22 }}
                 style={{
-                  width:'100%',
-                  background:'rgba(10,10,18,0.99)',
+                  width:'100%', maxWidth:'560px',
                   border:`1px solid ${theme.primary}30`,
-                  borderRadius:'32px',
                   boxShadow:`0 60px 120px var(--shadow-color), 0 0 80px ${theme.primary}15`,
                   overflow:'hidden'
                 }}
               >
                 <div style={{ height:'3px', background:`linear-gradient(90deg,${theme.primary},${theme.secondary},transparent)` }}/>
-                <div style={{ padding:'32px' }}>
+                <div className="pf-modal-pad">
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'24px' }}>
                     <h2 style={{ fontFamily:"'Clash Display',sans-serif", color: 'var(--text-primary)', fontSize:'1.4rem', fontWeight:800, margin:0 }}>
                       ✨ Choose Your Avatar
@@ -1856,8 +1863,8 @@ export default function ProfilePage() {
                     <div style={{ color:avatar.ring, fontSize:'0.78rem' }}>Selected</div>
                   </div>
 
-                  {/* Grid */}
-                  <div style={{ display:'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap:'10px', marginBottom:'20px' }}>
+                  {/* Grid — pf-grid-4: 2 across on phones, 4 on desktop */}
+                  <div className="pf-grid-4" style={{ marginBottom:'20px' }}>
                     {AVATAR_STYLES.map(a => (
                       <motion.div key={a.id}
                         whileHover={{ scale:1.1, y:-4 }}

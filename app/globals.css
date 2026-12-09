@@ -894,3 +894,34 @@ html[data-theme="dark"] .wo-pr-banner { background:linear-gradient(135deg, rgba(
 @media (min-width:769px) { .wo-modal-pad { padding:36px; } }
 .wo-modal-stats { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:32px; }
 @media (min-width:769px) { .wo-modal-stats { grid-template-columns:repeat(5,1fr); } }
+
+/* ══════════ Slice 7: profile mobile-first (mockup 08) ══════════ */
+/* 2-col grids — one column on phones, two on desktop. Replaces the JS
+   breakpoint ternaries in app/profile/page.jsx (profile/goals/
+   appearance tabs + the goal/diet/theme inner grids). */
+.pf-grid-2 { display:grid; grid-template-columns:1fr; gap:20px; }
+.pf-grid-2 > * { min-width:0; }
+@media (min-width:769px) { .pf-grid-2 { grid-template-columns:1fr 1fr; } }
+/* Avatar picker + avatar-modal grids — 2 across on phones, 4 on desktop. */
+.pf-grid-4 { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+@media (min-width:769px) { .pf-grid-4 { grid-template-columns:repeat(4,1fr); } }
+/* Hero identity row — tighter gutters on phones (was 0 32px). The
+   name/stats/edit blocks sit BELOW the avatar on phones, so they get no
+   top pad there; on desktop they sit beside it and the 56px pad clears
+   the -52px avatar overlap. */
+.pf-hero-row { padding:0 20px 24px; }
+@media (min-width:769px) { .pf-hero-row { padding:0 32px 28px; } }
+.pf-hero-pad { padding-top:0; }
+@media (min-width:769px) { .pf-hero-pad { padding-top:56px; } }
+/* Avatar modal — bottom sheet on phones (aligns to the viewport bottom,
+   top corners only), centred card on desktop. Glass in Light Mode and
+   near-black in Dark Mode; the background was hardcoded near-black in
+   BOTH modes, so in Light Mode the theme-token title was dark-on-dark
+   (same bug class as the slice-6 workout modals). */
+.pf-modal-wrap { align-items:flex-end; padding:0; }
+@media (min-width:769px) { .pf-modal-wrap { align-items:center; padding:20px; } }
+.pf-modal { background:var(--glass-bg); border-radius:24px 24px 0 0; }
+@media (min-width:769px) { .pf-modal { border-radius:32px; } }
+html[data-theme="dark"] .pf-modal { background:rgba(10,10,18,0.99); }
+.pf-modal-pad { padding:20px; }
+@media (min-width:769px) { .pf-modal-pad { padding:32px; } }
