@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Builds
+.next/
+.vercel/
+dist/
+build/
+out/
+
+# Environment files (keep *.example files)
+.env
+.env.local
+.env*.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
