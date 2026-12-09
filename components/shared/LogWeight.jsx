@@ -43,6 +43,7 @@ export default function LogWeight({ defaultValue = '', onSaved, compact = false 
           max="300"
           placeholder="Weight (kg)"
           aria-label="Today's weight in kilograms"
+          className="log-weight-input"
           value={value}
           onChange={e => setValue(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') save() }}

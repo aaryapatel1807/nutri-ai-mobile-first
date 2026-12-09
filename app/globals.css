@@ -526,6 +526,10 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
   .db-stat-visual:has(> .db-stat-empty) { flex:1 1 110px; width:auto; }
   .db-stat-text { flex:1; min-width:0; }
 }
+/* Log-weight input placeholder (dashboard Weight card): the browser default
+   placeholder was near-invisible on the light input background, so the box
+   looked like an empty grey pill on phones. Theme-token colour, full opacity. */
+.log-weight-input::placeholder { color: var(--text-muted); opacity: 1; }
 @media (min-width:769px) { .db-stats { grid-template-columns:repeat(4,1fr); gap:16px; } .db-stat { padding:20px; } }
 /* Today's meals — 1 column on phones, 3 across on desktop. */
 .db-meals { margin-bottom:16px; }
