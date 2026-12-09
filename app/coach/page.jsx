@@ -11,18 +11,13 @@ import LogWeight from '@/components/shared/LogWeight'
 
 // ─── Small building blocks ──────────────────────────────────────────────────
 
-function Card({ children, style }) {
+// Trial slice 5 — Adaptive Coach analytics mobile-first: the Card's glass
+// styling lives in app/globals.css (.coach-card) now, not inline, so the
+// layout is CSS-first (phone base, min-width enhancements). The span class
+// replaces the old inline gridColumn: '1 / -1'.
+function Card({ children, style, className }) {
   return (
-    <div style={{
-      background: 'var(--glass-bg)',
-      border: '1px solid var(--glass-border)',
-      borderRadius: 26,
-      padding: 24,
-      backdropFilter: 'blur(26px) saturate(1.6)',
-      WebkitBackdropFilter: 'blur(26px) saturate(1.6)',
-      boxShadow: 'var(--glass-shadow), inset 0 1px 0 var(--glass-highlight)',
-      ...style
-    }}>
+    <div className={`glass coach-card${className ? ` ${className}` : ''}`} style={style}>
       {children}
     </div>
   )
@@ -105,8 +100,8 @@ function Stars({ value, onChange }) {
     <div style={{ display: 'flex', gap: 6 }}>
       {[1, 2, 3, 4, 5].map(v => (
         <button key={v} type="button" onClick={() => onChange(v)} aria-label={`Quality ${v}`}
+          className="coach-star-btn"
           style={{
-            background: 'none', border: 'none', cursor: 'pointer', padding: 2,
             color: v <= value ? 'var(--accent)' : 'var(--text-faint)',
             transition: 'transform 0.12s ease', transform: v === value ? 'scale(1.15)' : 'none'
           }}>
@@ -268,7 +263,7 @@ export default function CoachPage() {
 
   if (error) {
     return (
-      <div style={{ maxWidth: 1080, margin: '0 auto', padding: 24, position: 'relative', zIndex: 1 }}>
+      <div className="coach-root">
       <ScenicBackdrop />
         <Card>
           <p style={{ color: 'var(--text-primary)', margin: '0 0 12px' }}>{error}</p>
@@ -293,18 +288,19 @@ export default function CoachPage() {
   const fatPct = macroTotal ? Math.round(((targets?.fatG || 0) * 9 / macroTotal) * 100) : 0
 
   return (
-    <div style={{ maxWidth: 1080, margin: '0 auto', padding: 24 }}>
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ margin: '0 0 6px', fontSize: 30, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: -0.5 }}>
+    <div className="coach-root">
+      {/* Header — in-flow + z-index 1 so the fixed ScenicBackdrop veil never
+          sits over it (slice-2 lesson). */}
+      <div className="coach-header">
+        <h1 className="coach-title">
           Adaptive Coach
         </h1>
-        <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 14.5 }}>
+        <p className="coach-subtitle">
           Your targets learn from your body — not from a static formula.
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px,100%), 1fr))', gap: 20 }}>
+      <div className="coach-grid">
 
         {/* Readiness */}
         <Card>
@@ -332,12 +328,12 @@ export default function CoachPage() {
                 {[1, 2, 3, 4, 5].map(v => (
                   <button key={v} onClick={() => setSoreness(v)}
                     title={['Fresh', 'Mild', 'Moderate', 'Very sore', 'Extremely sore'][v - 1]}
+                    className="coach-sore-btn"
                     style={{
-                      width: 38, height: 38, borderRadius: 12, cursor: 'pointer',
                       border: `1px solid ${v === soreness ? 'var(--accent)' : 'var(--card-border)'}`,
                       background: v === soreness ? 'rgba(46,125,255,0.16)' : 'var(--card-highlight)',
                       color: v === soreness ? 'var(--accent)' : 'var(--text-muted)',
-                      fontWeight: 700, fontSize: 14, ...num
+                      ...num
                     }}>{v}</button>
                 ))}
               </div>
@@ -407,7 +403,7 @@ export default function CoachPage() {
         </Card>
 
         {/* Learned TDEE */}
-        <Card style={{ gridColumn: '1 / -1' }}>
+        <Card className="coach-span">
           <CardTitle icon={Flame} hint="Learned from your weight trend vs logged intake over the last 28 days">
             Your true energy expenditure
           </CardTitle>
@@ -466,7 +462,7 @@ export default function CoachPage() {
         </Card>
 
         {/* Targets */}
-        <Card style={{ gridColumn: '1 / -1' }}>
+        <Card className="coach-span">
           <CardTitle icon={Target}
             hint={targets?.basedOn === 'learned' ? 'Auto-adjusted from your learned TDEE' : 'Formula estimate until your TDEE is learned'}>
             Today's targets
@@ -528,7 +524,7 @@ export default function CoachPage() {
             band: the AI outlook above forecasts calories only, this one
             forecasts your weight. */}
         {weightForecast && (
-          <Card style={{ gridColumn: '1 / -1' }}>
+          <Card className="coach-span">
             <CardTitle icon={Target} hint={`Based on your ${weightForecast.basedOn === 'learned' ? 'learned' : 'estimated'} TDEE · confidence ${weightForecast.confidence}`}>
               Weight forecast — next 4 weeks
             </CardTitle>
@@ -555,7 +551,7 @@ export default function CoachPage() {
         )}
 
         {/* 7-day nutrition outlook — real week + AI forecast */}
-        <Card style={{ gridColumn: '1 / -1' }}>
+        <Card className="coach-span">
           <CardTitle icon={Flame} hint="AI estimate from your logged week — not medical advice">
             7-day nutrition outlook
           </CardTitle>
@@ -613,7 +609,7 @@ export default function CoachPage() {
         </Card>
 
         {/* How it works */}
-        <Card style={{ gridColumn: '1 / -1' }}>
+        <Card className="coach-span">
           <CardTitle icon={Moon} hint="No black boxes">
             How the coach learns
           </CardTitle>
@@ -662,6 +658,7 @@ const inputStyle = {
 
 const btnPrimary = {
   padding: '12px 20px', borderRadius: 12, border: 'none', cursor: 'pointer',
+  minHeight: 48,
   background: 'linear-gradient(135deg, var(--accent), var(--accent-deep))',
   color: 'var(--on-accent)', fontWeight: 700, fontSize: 14
 }

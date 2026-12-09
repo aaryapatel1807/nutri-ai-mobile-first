@@ -674,3 +674,137 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
   .ml-sheet { border-radius:24px; border-bottom:1px solid var(--glass-border); max-height:80vh; padding:24px; }
   .ml-sheet-handle { display:none; }
 }
+
+/* ─── Trial slice 5: coach chat mobile-first (mockup 06, PLAN §4 row 06).
+       Phone base (390px), min-width enhancements only. No isMobile ternaries.
+       Full-height thread: the root is a flex column sized to the viewport
+       minus the Navbar (64px) and the fixed bottom nav (96px pw-root
+       clearance) plus the PageWrapper inner padding (32px) — so the composer
+       sits at thumb reach just above the bottom nav and the thread scrolls
+       internally instead of the page scrolling. Desktop: taller, centred,
+       with the Quick Actions / Stats / Tips sidebar back (≥1024px).
+       In-flow root is position:relative + z-index:1: the fixed ScenicBackdrop
+       veil (z-index 0) paints OVER static in-flow content (slice-2 lesson).
+       User bubbles use the brand gradient (mockup 06) with white text;
+       assistant bubbles are white glass. ─── */
+.cb-root { width:100%; margin:0; padding:0 4px; position:relative; z-index:1; display:flex; flex-direction:column; height:calc(100dvh - 192px); min-height:480px; }
+@media (min-width:769px) { .cb-root { max-width:1200px; margin:0 auto; height:calc(100dvh - 144px); } }
+.cb-ambient { position:fixed; inset:0; pointer-events:none; z-index:0; }
+/* Header card — mockup 06: back, avatar, coach name, "Groq AI Live", clear. */
+.cb-header { position:relative; z-index:1; display:flex; align-items:center; gap:12px; padding:12px 14px; margin-bottom:12px; flex-shrink:0; }
+.cb-back { min-width:48px; min-height:48px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; color:var(--text-muted); text-decoration:none; font-size:1.5rem; flex-shrink:0; }
+.cb-avatar { width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.5rem; flex-shrink:0; }
+.cb-header-text { flex:1; min-width:0; }
+.cb-header-name { font-family:'Clash Display',sans-serif; font-size:1.15rem; font-weight:700; color:var(--text-primary); margin:0; }
+.cb-header-sub { color:var(--text-muted); font-size:0.78rem; margin:2px 0 0; display:flex; align-items:center; gap:6px; }
+@keyframes cb-pulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.4); opacity:0.5; } }
+.cb-live-dot { width:8px; height:8px; border-radius:50%; background:#2ECC71; flex-shrink:0; animation:cb-pulse 2s infinite; }
+.cb-clear { min-height:48px; padding:8px 14px; background:var(--border); border:1px solid var(--border); border-radius:12px; color:var(--text-muted); cursor:pointer; font-size:0.82rem; font-family:'Satoshi',sans-serif; flex-shrink:0; }
+.cb-clear-label { display:none; }
+@media (min-width:769px) { .cb-clear-label { display:inline; } }
+/* Persona selector — one markup, CSS morphs it: a horizontal scroll strip
+   of compact pills on phones (thumb swipe), the 4-card grid on desktop.
+   Title/description/ACTIVE badge are desktop-only (hidden ≤768px).
+   THE FAINT-NAMES FIX (audit pain point 3): the old inactive name colour
+   was literal 'white' — near-invisible on the light glass card. Inactive
+   names now use var(--text-primary); the description was literal #4B5563
+   (dark-grey, also failing in dark mode) and now uses var(--text-muted). */
+.cb-personas { position:relative; z-index:1; display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; flex-shrink:0; scrollbar-width:thin; }
+.cb-persona { flex:0 0 auto; min-width:132px; cursor:pointer; padding:12px 14px; }
+.cb-persona-top { display:flex; align-items:center; gap:10px; }
+.cb-persona-emoji { font-size:1.5rem; flex-shrink:0; }
+.cb-persona-name { font-family:'Clash Display',sans-serif; font-size:0.9rem; font-weight:700; }
+.cb-persona-title { display:none; color:var(--text-muted); font-size:0.7rem; }
+.cb-persona-desc { display:none; color:var(--text-muted); font-size:0.72rem; line-height:1.4; margin-top:6px; }
+.cb-persona-active { display:none; margin-top:10px; border-radius:99px; padding:3px 10px; font-size:0.7rem; font-weight:700; }
+@media (min-width:769px) {
+  .cb-personas { display:grid; grid-template-columns:repeat(4,1fr); overflow:visible; gap:12px; margin-bottom:24px; }
+  .cb-persona { min-width:0; padding:18px; }
+  .cb-persona-title, .cb-persona-desc { display:block; }
+  .cb-persona-active { display:inline-block; }
+}
+/* Main — chat alone on phones, sidebar returns ≥1024px. */
+.cb-main { position:relative; z-index:1; display:grid; grid-template-columns:1fr; gap:16px; flex:1; min-height:0; }
+.cb-main > * { min-width:0; }
+@media (min-width:1024px) { .cb-main { grid-template-columns:1fr 300px; } }
+/* Chat card — flex column filling the main area; the thread scrolls
+   internally, the composer stays pinned at the bottom of the card. */
+.cb-chat { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+.cb-chat-head { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; flex-shrink:0; }
+.cb-chat-head-emoji { font-size:1.5rem; flex-shrink:0; }
+.cb-chat-head-name { font-family:'Clash Display',sans-serif; color:var(--text-primary); font-weight:700; font-size:0.95rem; }
+.cb-chat-head-sub { color:var(--text-muted); font-size:0.72rem; }
+.cb-chat-head-status { margin-left:auto; font-size:0.8rem; flex-shrink:0; }
+.cb-thread { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; min-height:0; scrollbar-width:thin; }
+/* Bubbles — mockup 06: assistant white glass, user coral→amber gradient. */
+.cb-msg { display:flex; gap:10px; align-items:flex-start; }
+.cb-msg--user { justify-content:flex-end; }
+.cb-msg-avatar { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+.cb-msg-avatar--user { background:linear-gradient(135deg,#7B61FF,#4FD3ED); color:var(--text-primary); font-size:0.85rem; font-weight:700; }
+.cb-bubble { max-width:78%; padding:12px 16px; font-size:0.88rem; line-height:1.6; overflow-wrap:break-word; }
+.cb-bubble--bot { border-radius:4px 18px 18px 18px; background:var(--bg-card); border:1px solid var(--card-border); color:var(--text-primary); }
+.cb-bubble--user { border-radius:18px 18px 4px 18px; background:var(--brand-gradient); color:#fff; font-weight:600; box-shadow:0 4px 16px rgba(255,107,94,0.3); }
+.cb-bubble--error { background:rgba(255,59,48,0.1); border:1px solid rgba(255,59,48,0.2); }
+.cb-bubble-time { font-size:0.65rem; margin-top:6px; }
+.cb-bubble--user .cb-bubble-time { color:rgba(255,255,255,0.75); text-align:right; }
+.cb-bubble--bot .cb-bubble-time { color:var(--text-muted); }
+.cb-retry { margin-top:8px; background:none; border:1px solid rgba(255,59,48,0.4); border-radius:99px; padding:5px 12px; color:#FF6B5E; cursor:pointer; font-size:0.75rem; font-weight:700; min-height:44px; }
+.cb-show-full { margin-top:8px; background:none; border:1px solid var(--border); border-radius:99px; padding:4px 12px; color:var(--text-muted); cursor:pointer; font-size:0.72rem; font-weight:600; min-height:44px; }
+.cb-typing { padding:12px 16px; border-radius:4px 18px 18px 18px; background:var(--bg-card); border:1px solid var(--card-border); display:flex; gap:6px; align-items:center; }
+@keyframes cb-bounce { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+.cb-typing-dot { width:8px; height:8px; border-radius:50%; animation:cb-bounce 0.6s infinite; }
+/* Quick-action chips — horizontal scroll row above the composer on phones
+   (mockup 06). Desktop hides the row: the sidebar Quick Actions serve it. */
+.cb-chips { display:flex; gap:8px; overflow-x:auto; padding:2px 2px 10px; flex-shrink:0; scrollbar-width:thin; }
+.cb-chip { flex:0 0 auto; min-height:48px; padding:10px 16px; border-radius:99px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-muted); font-weight:600; cursor:pointer; font-size:0.85rem; font-family:'Satoshi',sans-serif; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; }
+.cb-chip:disabled { opacity:0.5; cursor:not-allowed; }
+@media (min-width:1024px) { .cb-chips { display:none; } }
+/* Starters — persona questions. ONE horizontal-scroll row on phones: the old
+   wrapping list was ~264px tall and, sitting inside the fixed-height chat
+   card's composer, crushed the thread to 32px and pushed the input +
+   disclaimer out of the card (measured 9 Dec: composer 457px in a 488px
+   card, input at y 721–790 vs card bottom 732 — unusable). Desktop keeps
+   the wrapping row: the card is taller there. */
+.cb-starters-label { color:var(--text-muted); font-size:0.72rem; margin-bottom:8px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; }
+.cb-starters { display:flex; flex-wrap:nowrap; gap:6px; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin; }
+@media (min-width:769px) { .cb-starters { flex-wrap:wrap; overflow-x:visible; } }
+/* Composer — pinned at the bottom of the chat card, thumb reach. */
+.cb-composer { padding:12px 14px; border-top:1px solid var(--border); flex-shrink:0; }
+.cb-composer-row { display:flex; gap:10px; align-items:flex-end; }
+.cb-input { flex:1; min-width:0; box-sizing:border-box; background:var(--bg-card); border:1px solid var(--border); border-radius:16px; padding:12px 16px; color:var(--text-primary); font-size:0.9rem; outline:none; resize:none; font-family:'Satoshi',sans-serif; line-height:1.5; min-height:52px; }
+.cb-input::placeholder { color:var(--text-muted); }
+.cb-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(21,178,207,0.15); }
+.cb-send { width:52px; height:52px; border-radius:50%; border:none; background:var(--brand-gradient); color:#fff; font-size:1.15rem; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 4px 16px rgba(255,107,94,0.4); }
+.cb-send:disabled { opacity:0.45; cursor:not-allowed; box-shadow:none; }
+.cb-disclaimer { margin-top:10px; font-size:0.72rem; color:var(--text-muted); line-height:1.5; }
+/* Sidebar — desktop only (≥1024px). */
+.cb-side { display:none; }
+@media (min-width:1024px) { .cb-side { display:flex; flex-direction:column; gap:16px; min-height:0; overflow-y:auto; } }
+.cb-side-card { padding:20px; }
+.cb-side-title { font-family:'Clash Display',sans-serif; color:var(--text-primary); font-size:0.95rem; font-weight:700; margin-bottom:14px; }
+.cb-qa-btn { width:100%; min-height:48px; background:var(--track); border:1px solid var(--border); border-radius:12px; padding:10px 12px; color:var(--text-faint); cursor:pointer; font-size:0.8rem; text-align:left; display:flex; align-items:center; gap:8px; font-family:'Satoshi',sans-serif; margin-bottom:8px; }
+.cb-qa-btn:disabled { opacity:0.5; cursor:not-allowed; }
+.cb-stat-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); }
+.cb-stat-label { color:var(--text-muted); font-size:0.8rem; display:flex; align-items:center; gap:6px; }
+.cb-stat-val { font-weight:700; font-size:0.82rem; }
+.cb-tip { display:flex; gap:8px; margin-bottom:8px; color:var(--text-muted); font-size:0.75rem; line-height:1.5; }
+
+/* ─── Trial slice 5: Adaptive Coach analytics mobile-first (the /coach page
+       is the readiness / TDEE / targets / sleep dashboard; the chat itself
+       lives at /chatbot and is rebuilt above as .cb-*).
+       Phone base: one column, 16px gutters; desktop: the auto-fit grid. */
+.coach-root { width:100%; margin:0; padding:0 4px; position:relative; z-index:1; }
+@media (min-width:769px) { .coach-root { max-width:1080px; margin:0 auto; } }
+.coach-header { position:relative; z-index:1; margin-bottom:20px; }
+.coach-title { font-family:'Clash Display',sans-serif; font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:0 0 6px; letter-spacing:-0.01em; }
+.coach-subtitle { margin:0; color:var(--text-muted); font-size:0.9rem; }
+@media (min-width:769px) { .coach-title { font-size:1.875rem; } }
+.coach-grid { display:grid; grid-template-columns:1fr; gap:16px; position:relative; z-index:1; }
+.coach-grid > * { min-width:0; }
+@media (min-width:769px) { .coach-grid { grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:20px; } }
+.coach-span { grid-column:1 / -1; }
+.coach-card { padding:20px; }
+@media (min-width:769px) { .coach-card { padding:24px; } }
+/* Soreness buttons + sleep-quality stars are 48px touch targets. */
+.coach-sore-btn { width:48px; height:48px; border-radius:12px; cursor:pointer; font-weight:700; font-size:14px; }
+.coach-star-btn { min-width:48px; min-height:48px; padding:8px; background:none; border:none; cursor:pointer; }
