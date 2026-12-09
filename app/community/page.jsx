@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Heart, Send, Trash2, Users, RefreshCw, Megaphone } from 'lucide-react'
 import api from '../../lib/api'
+import { CONFIRM_ARM_MS } from '../../lib/confirm-window'
 import { isAlreadyDeletedError } from '../../lib/meal-sync'
 import ScenicBackdrop from '@/components/shared/ScenicBackdrop'
 
@@ -192,7 +193,7 @@ export default function CommunityPage() {
   const handleDelete = useCallback(async (id) => {
     if (deleteArmedId !== id) {
       setDeleteArmedId(id)
-      setTimeout(() => setDeleteArmedId((cur) => (cur === id ? null : cur)), 5000)
+      setTimeout(() => setDeleteArmedId((cur) => (cur === id ? null : cur)), CONFIRM_ARM_MS)
       return
     }
     if (deletingPostRef.current) return

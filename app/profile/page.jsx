@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTheme } from '../../components/shared/ThemeContext'
 import api, { auth, isDemoUser, weight as weightApi } from '../../lib/api'
+import { CONFIRM_ARM_MS } from '../../lib/confirm-window'
 import { mifflinBmr, mifflinTdee, calorieFloorKcal, safetyGate, bmiOf, goalAdjustment } from '../../lib/nutrition'
 import ScenicBackdrop from '@/components/shared/ScenicBackdrop'
 import LogWeight from '@/components/shared/LogWeight'
@@ -304,7 +305,7 @@ export default function ProfilePage() {
     if (!resetDemoArmed) {
       setResetDemoArmed(true)
       setResetDemoMsg('Tap again to confirm — this wipes everything you logged in this demo and leaves it empty (sample data included).')
-      setTimeout(() => setResetDemoArmed(false), 5000)
+      setTimeout(() => setResetDemoArmed(false), CONFIRM_ARM_MS)
       return
     }
     setResettingDemo(true)
@@ -504,7 +505,7 @@ export default function ProfilePage() {
     if (!resetDataArmed) {
       setResetDataArmed(true)
       setResetDataMsg('Tap again to confirm — this permanently wipes everything you have logged.')
-      setTimeout(() => setResetDataArmed(false), 5000)
+      setTimeout(() => setResetDataArmed(false), CONFIRM_ARM_MS)
       return
     }
     setResettingData(true)
@@ -528,7 +529,7 @@ export default function ProfilePage() {
     if (!deleteArmed) {
       setDeleteArmed(true)
       setDeleteMsg('This permanently deletes your account and ALL your data. Tap again to confirm.')
-      setTimeout(() => setDeleteArmed(false), 5000)
+      setTimeout(() => setDeleteArmed(false), CONFIRM_ARM_MS)
       return
     }
     setDeletingAccount(true)

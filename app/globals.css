@@ -904,7 +904,11 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
 /* Desktop: the fixed Log bar floats 76px above the viewport bottom and is
    ~76px tall, but the page reserves no bottom padding there (the 96px
    mobile clearance is a phone rule) — the old 76px spacer left the bar
-   covering the last ~76px of workout cards. 160px clears the whole bar. */
+   covering the last ~76px of workout cards. 160px clears the whole bar.
+   TWO spacers use this class: one inside the active-workout banner (the
+   banner's own cards) and one at the very end of the page (the workout
+   list / history / progress below the header) — the banner spacer alone
+   could not protect content that renders after it in flow (re-test 9 Dec). */
 @media (min-width:769px) { .wo-logbar-spacer { height:160px; } }
 /* Dark surfaces — the banner, detail modal, plate-calc modal and PR banner
    were hardcoded near-black in BOTH modes, so in Light Mode the theme-token

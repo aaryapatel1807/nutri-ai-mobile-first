@@ -6,6 +6,7 @@ import confetti from 'canvas-confetti'
 import { getExerciseInfo } from '../../lib/exercise-db'
 import { workoutCalories, nextWeightKg } from '../../lib/workout-energy'
 import { FINISH_ARM_MS, sessionExerciseForSave } from '../../lib/workout-session'
+import { CONFIRM_ARM_MS } from '../../lib/confirm-window'
 import { mifflinBmr } from '../../lib/nutrition'
 import MuscleBodyMap from '../../components/workout/MuscleBodyMap'
 import EditorialMuscleExplorer from '../../components/workout/EditorialMuscleExplorer'
@@ -674,7 +675,7 @@ export default function WorkoutPage() {
   const handleDeleteWorkout = async (id) => {
     if (confirmDeleteId !== id) {
       setConfirmDeleteId(id)
-      setTimeout(() => setConfirmDeleteId(null), 5000)
+      setTimeout(() => setConfirmDeleteId(null), CONFIRM_ARM_MS)
       return
     }
     setConfirmDeleteId(null); setHistoryBusy(true); setHistoryMsg('')
@@ -1226,7 +1227,10 @@ export default function WorkoutPage() {
                       )
                     })}
                   </div>
-                  {/* Slice 6 — spacer so the fixed Log bar never covers the last card. */}
+                  {/* Slice 6 — spacer so the fixed Log bar never covers the
+                      banner's own last exercise card. It does NOT protect
+                      the workout list / history below the header — that is
+                      the page-end spacer after the tab content. */}
                   <div aria-hidden="true" className="wo-logbar-spacer" />
                 </div>
               </motion.div>
@@ -2063,6 +2067,20 @@ export default function WorkoutPage() {
               </motion.div>
             )}
           </AnimatePresence>
+
+          {/* Page-end clearance for the fixed Log bar (re-test 9 Dec): the
+              banner-internal spacer only protects the banner's own
+              exercise cards — it sits at the top of the page flow, before
+              the header and the tab content. The workout list / history /
+              progress below it had no bottom clearance at all, so the last
+              rows slid under the fixed bar and could never scroll clear of
+              it (desktop has zero page bottom padding; the bar floats 76px
+              up and is ~76px tall). This spacer is the last in-flow
+              element, so every tab's content can scroll fully above the
+              bar while a workout is live. */}
+          {activeWorkout && (
+            <div aria-hidden="true" className="wo-logbar-spacer" />
+          )}
         </div>
 
         {/* ═══ WORKOUT DETAIL MODAL ═══ */}
