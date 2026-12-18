@@ -433,6 +433,7 @@ function AuthChapter() {
       fail(data.message || 'Please sign in with your new account.')
       return
     }
+    try { sessionStorage.removeItem('nutriai_auth_error') } catch { /* private mode */ }
     localStorage.setItem('nutriai_token', data.token)
     if (data.refreshToken) localStorage.setItem('nutriai_refresh', data.refreshToken)
     localStorage.setItem('nutriai_user', JSON.stringify(data.user))
@@ -497,6 +498,10 @@ function AuthChapter() {
   }
 
   const toggleMode = (signIn) => {
+    // Also drop the sessionStorage copy fail() saved for the 401-reload
+    // restore — otherwise a failed sign-up's error (e.g. password length)
+    // resurrects on the sign-in form after any reload.
+    try { sessionStorage.removeItem('nutriai_auth_error') } catch { /* private mode */ }
     setIsSignIn(signIn); setError(''); setShowPw(false); setShowPw2(false)
   }
 
