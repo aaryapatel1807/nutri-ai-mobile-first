@@ -353,6 +353,26 @@ export default function WorkoutPage() {
   useEffect(() => { setStartArmed(false) }, [selected])
   const [activeWorkout, setActiveWorkout] = useState(null)
   const [completedExercises, setCompletedExercises] = useState([])
+  // Collapsible Log bar (18 Dec 2026, Aarya's call): the fixed bar covered
+  // workout cards mid-scroll. It now minimises to a small pill while
+  // scrolling down through the list, expands again on scroll up / near the
+  // top, and can be toggled manually with the chevron. The pill only
+  // expands — it never logs — so a stray tap can't complete an exercise.
+  const [logbarCollapsed, setLogbarCollapsed] = useState(false)
+  const logbarScrollY = useRef(0)
+  useEffect(() => {
+    if (!activeWorkout) { setLogbarCollapsed(false); return }
+    logbarScrollY.current = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      const delta = y - logbarScrollY.current
+      if (y < 240) setLogbarCollapsed(false)
+      else if (delta > 24) { setLogbarCollapsed(true); logbarScrollY.current = y }
+      else if (delta < -24) { setLogbarCollapsed(false); logbarScrollY.current = y }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [activeWorkout])
   const [finishError, setFinishError] = useState('')
   // In-app two-tap finish confirmation: the old code gated on
   // window.confirm(), which headless / embedded / cloud browsers
@@ -1247,14 +1267,27 @@ export default function WorkoutPage() {
             const allDone = firstUndone === -1
             const currentEx = allDone ? null : activeWorkout.exercises[firstUndone]
             return (
-              <div className="wo-logbar" role="region" aria-label="Log current exercise">
-                <button type="button" className="wo-logbar-btn" disabled={finishing}
-                  onClick={allDone ? finishWorkout : () => doneExercise(firstUndone, currentEx.rest)}>
-                  {allDone
-                    ? (finishing ? 'Saving…' : finishArmed ? 'Tap again to finish' : '✓ Finish workout')
-                    : `✓ Log ${currentEx.name}`}
-                </button>
-                <div className="wo-logbar-sub">{completedExercises.length}/{activeWorkout.exercises.length} exercises done · {fmt(timer)}</div>
+              <div className={`wo-logbar${logbarCollapsed ? ' wo-logbar-collapsed' : ''}`} role="region" aria-label="Log current exercise">
+                {logbarCollapsed ? (
+                  <button type="button" className="wo-logbar-btn wo-logbar-pill"
+                    aria-expanded="false" aria-label="Expand log bar"
+                    onClick={() => setLogbarCollapsed(false)}>
+                    {allDone ? '✓ Finish' : '✓ Log'} · {completedExercises.length}/{activeWorkout.exercises.length} ⌃
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className="wo-logbar-btn" disabled={finishing}
+                      onClick={allDone ? finishWorkout : () => doneExercise(firstUndone, currentEx.rest)}>
+                      {allDone
+                        ? (finishing ? 'Saving…' : finishArmed ? 'Tap again to finish' : '✓ Finish workout')
+                        : `✓ Log ${currentEx.name}`}
+                    </button>
+                    <button type="button" className="wo-logbar-toggle"
+                      aria-expanded="true" aria-label="Minimise log bar"
+                      onClick={() => setLogbarCollapsed(true)}>⌄</button>
+                    <div className="wo-logbar-sub">{completedExercises.length}/{activeWorkout.exercises.length} exercises done · {fmt(timer)}</div>
+                  </>
+                )}
               </div>
             )
           })()}
