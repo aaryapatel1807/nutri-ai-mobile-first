@@ -476,11 +476,13 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
        proud of the bar). Desktop (min-width 769px): 80px top, no bottom
        clearance, and the 260px sidebar offset unless the sidebar is collapsed
        (data-collapsed, a prop — not a viewport question). ─── */
-.pw-root { padding: 64px 0 96px; min-height: 100vh; width: 100%; display: flex; flex-direction: column; position: relative; z-index: 1; background: var(--bg-primary); box-sizing: border-box; transition: padding-left 0.3s ease; }
+.pw-root { --sidebar-w: 0px; padding: 64px 0 96px; min-height: 100vh; width: 100%; display: flex; flex-direction: column; position: relative; z-index: 1; background: var(--bg-primary); box-sizing: border-box; transition: padding-left 0.3s ease; }
 .pw-inner { padding: 16px; flex: 1; width: 100%; max-width: 1600px; margin: 0 auto; box-sizing: border-box; }
 @media (min-width: 769px) {
   .pw-root { padding-top: 80px; padding-bottom: 0; }
-  .pw-root[data-collapsed="false"] { padding-left: 260px; }
+  /* --sidebar-w lets fixed overlays inside the page (workout Log bar) stay
+     beside the sidebar instead of sliding under/over it (18 Dec 2026). */
+  .pw-root[data-collapsed="false"] { padding-left: 260px; --sidebar-w: 260px; }
   .pw-inner { padding: 32px; }
 }
 
@@ -896,7 +898,8 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
    ~60px + safe area; PageWrapper reserves 76px), brand-gradient action at
    thumb reach while a workout is live. z-index 60 sits below the bottom
    nav (120) and modals (200+), which never overlap it. */
-.wo-logbar { position:fixed; left:16px; right:16px; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:60; transition:left 0.25s ease, right 0.25s ease; }
+.wo-logbar { position:fixed; left:calc(var(--sidebar-w, 0px) + 16px); right:16px; max-width:760px; margin-inline:auto; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:60; transition:left 0.25s ease, right 0.25s ease; }
+@media (min-width:769px) { .wo-logbar { bottom:24px; } }
 .wo-logbar-btn { width:100%; min-height:56px; border:none; border-radius:16px; background:var(--brand-gradient); color:#fff; font-family:'Clash Display',sans-serif; font-size:1.05rem; font-weight:800; cursor:pointer; box-shadow:0 8px 28px rgba(255,107,94,0.4); }
 .wo-logbar-btn:disabled { opacity:0.6; cursor:wait; }
 /* Collapsed state (18 Dec 2026): minimises to a right-aligned pill while
