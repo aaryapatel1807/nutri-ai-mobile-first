@@ -480,8 +480,9 @@ export default function Dashboard() {
           </AnimatePresence>
         </div>
 
-        {/* bell + profile */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* bell + profile — desktop only; the top header already has both on
+            phones (mobile audit 18 Dec: duplicate row under search) */}
+        <div className="db-bell-profile" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ position: 'relative' }}>
           <motion.button whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.94 }}
             onClick={toggleNotif}

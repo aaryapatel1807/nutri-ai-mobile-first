@@ -718,6 +718,9 @@ export default function WorkoutPage() {
   })
 
   const startWorkout = (w) => {
+    // Audit 18 Dec: starting from the scrolled library left the LIVE panel
+    // off-screen above. Jump to it.
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch {}
     setActiveWorkout(w)
     setCompletedExercises([])
     setTimer(0)
@@ -845,6 +848,9 @@ export default function WorkoutPage() {
       setFinishSuccess(`✅ ${activeWorkout.name} saved — ${completedExercises.length} exercise${completedExercises.length === 1 ? '' : 's'}, ${totalVolume.toLocaleString('en-GB')} kcal (est.), ${Math.max(1, Math.round(timer / 60))} min.`)
       setTimeout(() => setFinishSuccess(''), 8000)
       setTimerRunning(false); setActiveWorkout(null); setExSets({})
+      // Audit 18 Dec: finishing left the page scrolled past the shorter
+      // library — blank gradient screen. Return to the top.
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch {}
     } catch (e) {
       console.error('Failed to log workout:', e.message)
       setFinishError('Could not save this workout — your session is kept. Check your connection and tap Finish again.')
@@ -1510,10 +1516,10 @@ export default function WorkoutPage() {
                         whileTap={{ scale:0.95 }}
                         onClick={() => setActiveEquipment(eq)}
                         style={{
-                          padding:'5px 14px', borderRadius:'99px',
+                          padding:'5px 14px', borderRadius:'99px', minHeight:'44px',
                           border: activeEquipment===eq ? '1px solid rgba(181, 224, 74,0.4)' : '1px solid var(--border)',
                           background: activeEquipment===eq ? 'rgba(181, 224, 74,0.12)' : 'var(--bg-card)',
-                          color: activeEquipment===eq ? '#B5E04A' : 'var(--text-muted)',
+                          color: activeEquipment===eq ? 'var(--accent-deep)' : 'var(--text-muted)',
                           fontWeight: activeEquipment===eq ? 700 : 400,
                           cursor:'pointer', fontSize:'0.78rem'
                         }}>{eq}</motion.button>

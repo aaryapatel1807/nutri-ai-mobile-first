@@ -719,7 +719,7 @@ export default function OnboardingPage() {
                       <div className="text-[var(--text-muted)] text-xs font-semibold tracking-wide mb-1">YOUR PLAN</div>
                       <div className="text-[var(--text-primary)] font-semibold">
                         {planTargets.calorieGoal.toLocaleString('en-GB')} kcal/day · {planTargets.proteinGoal}g protein · target {planTargets.targetWeight} kg
-                        {planTargets.weeksToTarget
+                        {planTargets.weeksToTarget && planTargets.paceKgPerWeek
                           ? ` · ~${planTargets.weeksToTarget} weeks at ${planTargets.paceKgPerWeek} kg/week`
                           : ' · maintain'}
                       </div>

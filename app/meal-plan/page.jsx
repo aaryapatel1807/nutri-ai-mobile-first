@@ -341,7 +341,7 @@ export default function MealPlanPage() {
               </div>
 
               {/* Today stats */}
-              <div style={{ display:'flex', gap:'12px', flexWrap:'wrap' }}>
+              <div className="mp-stats" style={{ display:'flex', gap:'12px', flexWrap:'wrap' }}>
                 {[
 { icon:'🔥', label:'Calories',  val:`${Math.round(todayNutri?.totalCalories || 0)} / ${goalText(todayNutri?.goalCalories ?? meProfile?.calorieGoal)}`, color:'#FF6B5E' },
                   { icon:'💪', label:'Protein',   val:`${Math.round(todayNutri?.protein || 0)} / ${goalText(meProfile?.proteinGoal, 'g')}`,    color:'#15B2CF' },

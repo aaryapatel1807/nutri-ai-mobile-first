@@ -10,11 +10,33 @@ import { usePathname } from 'next/navigation'
 
 const SIDEBAR_COLLAPSED_KEY = 'nutriai_sidebar_collapsed'
 
+// Public routes render without the signed-in shell when signed out
+// (mobile audit 18 Dec 2026: forgot/help/privacy/terms showed the full
+// header + bottom nav to signed-out visitors). Signed-in users keep the
+// shell. Session state starts unknown on public routes so the shell never
+// flashes before we know.
+const PUBLIC_ROUTES = new Set([
+  '/', '/onboarding', '/forgot-password', '/reset-password',
+  '/verify-email', '/help', '/privacy', '/terms',
+])
+
 export default function LayoutContent({ children }) {
   const pathname = usePathname()
-  const hideLayout = pathname === '/' || pathname === '/onboarding'
+  const isPublic = PUBLIC_ROUTES.has(pathname)
+  const [hasSession, setHasSession] = useState(null)
+  const hideLayout = pathname === '/' || pathname === '/onboarding' || (isPublic && hasSession !== true)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+
+  useEffect(() => {
+    try {
+      setHasSession(!!(localStorage.getItem('nutriai_token') || localStorage.getItem('nutriai_refresh')))
+    } catch (e) { setHasSession(false) }
+  }, [pathname])
+
+  // Drawer must close on every route change (audit: it stayed open after
+  // navigating from /recipe-maker, /chatbot, /workout).
+  useEffect(() => { setSidebarOpen(false) }, [pathname])
 
   // Restore the user's sidebar preference (desktop collapse)
   useEffect(() => {

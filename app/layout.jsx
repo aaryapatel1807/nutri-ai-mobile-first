@@ -28,7 +28,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link 
           rel="stylesheet" 
@@ -38,7 +38,7 @@ export default function RootLayout({ children }) {
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
         />
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('nutriai_theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}})()` }} />
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('nutriai_theme');document.documentElement.dataset.theme=(t==='dark'||t==='light')?t:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}catch(e){}})()` }} />
       </head>
       <body className={inter.className}>
         <div style={{ backgroundColor: 'var(--bg-primary)', minHeight: '100vh' }}>

@@ -138,7 +138,7 @@ export default function AppSidebar({ mobileOpen = false, onNavigate = () => {}, 
       {isMobile && mobileOpen && (
         <div
           onClick={onNavigate}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 99 }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 129 }}
         />
       )}
       <div
@@ -148,8 +148,10 @@ export default function AppSidebar({ mobileOpen = false, onNavigate = () => {}, 
           left: 0,
           top: 0,
           width: '260px',
-          height: '100vh',
-          zIndex: 100,
+          height: '100dvh',
+          // Mobile drawer must sit above the bottom nav (z 120) or it hides
+          // Profile/Log out/XP (mobile audit 18 Dec 2026).
+          zIndex: isMobile ? 130 : 100,
           display: 'flex',
           flexDirection: 'column',
           borderRight: '1px solid var(--glass-border)',

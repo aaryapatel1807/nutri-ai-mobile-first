@@ -127,7 +127,7 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
                     router.push(item.href);
                   }}
                   className={cn(
-                    'group flex items-center rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+                    'group flex min-h-[44px] items-center rounded-md px-3 py-3 text-sm font-medium transition-colors',
                     item.isActive
                       ? 'bg-[rgba(21, 178, 207,0.12)] text-[var(--accent)]'
                       : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
@@ -146,7 +146,7 @@ export const UserProfileSidebar = React.forwardRef<HTMLDivElement, UserProfileSi
         <motion.div variants={itemVariants} className="mt-4">
           <button
             onClick={logoutItem.onClick}
-            className="group flex w-full items-center rounded-md px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+            className="group flex min-h-[44px] w-full items-center rounded-md px-3 py-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
           >
             <span className="mr-3 h-5 w-5">{logoutItem.icon}</span>
             <span>{logoutItem.label}</span>
