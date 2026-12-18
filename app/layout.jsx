@@ -5,6 +5,8 @@ import LayoutContent from './LayoutContent'
 
 const inter = Inter({ subsets: ['latin'] })
 
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
+
 export const metadata = {
   metadataBase: new URL('https://nutriai-frontend-three.vercel.app'),
   title: 'NutriAI — Your AI Health Coach',

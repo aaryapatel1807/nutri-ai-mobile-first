@@ -104,7 +104,7 @@ export default function Navbar({ onMenuClick = () => {}, collapsed = false, onTo
                 border: 'none',
                 color: 'var(--text-primary)',
                 cursor: 'pointer',
-                padding: '8px',
+                padding: '8px', minWidth: '44px', minHeight: '44px', justifyContent: 'center',
                 display: 'flex',
                 alignItems: 'center',
                 flexShrink: 0
@@ -190,7 +190,7 @@ export default function Navbar({ onMenuClick = () => {}, collapsed = false, onTo
               border: '1px solid var(--border)',
               color: 'var(--text-primary)',
               cursor: 'pointer',
-              padding: '8px',
+              padding: '8px', minWidth: '44px', minHeight: '44px', justifyContent: 'center',
               display: 'flex',
               alignItems: 'center',
               borderRadius: '12px'
@@ -205,10 +205,10 @@ export default function Navbar({ onMenuClick = () => {}, collapsed = false, onTo
             border: 'none',
             color: 'var(--text-muted)',
             cursor: 'pointer',
-            padding: '8px',
+            padding: '8px', minWidth: '44px', minHeight: '44px', justifyContent: 'center',
             display: 'flex',
             alignItems: 'center'
-          }}>
+          }} aria-label="Notifications">
             <Bell size={20} />
           </button>
 

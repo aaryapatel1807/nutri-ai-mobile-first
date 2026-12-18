@@ -349,10 +349,6 @@ export default function MealLogger() {
       <div
         key={food.name}
         onClick={() => { setPortionFood(food); setPortion(1) }}
-        role="button"
-        tabIndex={0}
-        aria-label={`Log ${food.name}, ${food.kcal} kilocalories`}
-        onKeyDown={(e) => { if (e.key === 'Enter') { setPortionFood(food); setPortion(1) } }}
         className="ml-food-row"
       >
         <div className="ml-food-main">
@@ -459,7 +455,7 @@ export default function MealLogger() {
             <span className="ml-search-icon" aria-hidden="true">🔍</span>
             <input
               ref={searchInputRef}
-              placeholder="Search foods — try Jeera Rice"
+              placeholder="Search foods…"
               aria-label="Search foods"
               value={search}
               onChange={e => { setSearch(e.target.value); setFavOnly(false); setBrowseOpen(true) }}

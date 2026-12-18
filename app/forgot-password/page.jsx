@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
             <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, fontSize: '0.95rem' }}>
               If that email is registered, a reset link is on its way. The link works for one hour and can only be used once. Check your spam folder if it does not arrive.
             </p>
-            <Link href="/" style={{ display: 'block', textAlign: 'center', marginTop: 20, color: '#FF7A45', fontWeight: 700 }}>Back to sign in</Link>
+            <Link href="/" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, textAlign: 'center', marginTop: 20, color: '#FF7A45', fontWeight: 700 }}>Back to sign in</Link>
           </>
         ) : (
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
               style={{ height: 52, width: '100%', borderRadius: 999, border: 'none', cursor: 'pointer', fontSize: '1rem', fontWeight: 800, color: '#fff', background: 'linear-gradient(90deg,#FDB03C,#FF5F6D 55%,#8A63D2)', opacity: loading ? 0.6 : 1 }}>
               {loading ? 'Sending…' : 'Send reset link'}
             </button>
-            <Link href="/" style={{ display: 'block', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 4 }}>Back to sign in</Link>
+            <Link href="/" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 4 }}>Back to sign in</Link>
           </form>
         )}
       </div>

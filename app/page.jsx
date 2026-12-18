@@ -559,7 +559,7 @@ function AuthChapter() {
                   {loading ? 'Signing in…' : 'Sign In →'}
                 </button>
                 <div style={{ textAlign: 'right', marginTop: 10 }}>
-                  <a href="/forgot-password" style={{ color: 'var(--auth-link)', fontSize: '.85rem', fontWeight: 600, textDecoration: 'none' }}>Forgot password?</a>
+                  <a href="/forgot-password" style={{ color: 'var(--auth-link)', fontSize: '.85rem', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 4px' }}>Forgot password?</a>
                 </div>
               </form>
             ) : (

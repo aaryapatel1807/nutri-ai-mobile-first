@@ -611,7 +611,7 @@ h1, h2, h3, .font-display { font-family: 'Clash Display', sans-serif; }
 .ml-food-name { color:var(--text-primary); font-size:0.95rem; font-weight:600; overflow-wrap:break-word; }
 .ml-food-sub { color:var(--text-muted); font-size:0.78rem; margin-top:2px; }
 .ml-food-side { display:flex; align-items:center; gap:8px; flex-shrink:0; }
-.ml-fav-btn { background:none; border:none; cursor:pointer; font-size:1.1rem; padding:8px; min-width:40px; min-height:44px; }
+.ml-fav-btn { background:none; border:none; cursor:pointer; font-size:1.1rem; padding:8px; min-width:44px; min-height:44px; }
 .ml-food-kcal { text-align:right; }
 .ml-food-kcal b { color:var(--pop-coral); font-weight:700; font-size:1rem; display:block; }
 .ml-food-kcal span { color:var(--text-muted); font-size:0.72rem; }
@@ -1010,3 +1010,15 @@ html[data-theme="dark"] .pf-modal { background:rgba(10,10,18,0.99); }
 @media (max-width:767px) { .mp-stats { display:grid !important; grid-template-columns:1fr 1fr; width:100%; } .mp-stats > div { min-width:0 !important; } }
 .cb-personas, .cb-quick, .cb-suggested { scrollbar-width:none; }
 .cb-personas::-webkit-scrollbar, .cb-quick::-webkit-scrollbar, .cb-suggested::-webkit-scrollbar { display:none; }
+
+/* Mobile audit 18 Dec 2026 — tap targets: every interactive control on
+   phones gets a 44px touch height (WCAG). Inline styles that set an
+   explicit smaller height still win where a design truly needs it. */
+@media (max-width:767px) {
+  button, [role="button"], input[type="text"], input[type="email"],
+  input[type="password"], input[type="number"], input[type="search"],
+  select, textarea { min-height:44px; }
+  input[type="range"] { height:44px; }
+  input[type="checkbox"], input[type="radio"] { width:22px; height:22px; }
+  footer a, .public-footer a { display:inline-flex; align-items:center; min-height:44px; padding:0 8px; }
+}

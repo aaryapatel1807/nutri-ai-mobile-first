@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-mo
 import api, { ml } from '../../lib/api'
 import { FOODS } from '../../lib/foods-db'
 import { nextIdempotencyKey, isAlreadyDeletedError } from '../../lib/meal-sync'
+import { Search } from 'lucide-react'
 
 // Recipes whose dish exists in the food database use the database's macros
 // (one serving = the database serving), so the same dish never shows two
@@ -669,10 +670,10 @@ export default function RecipeMaker() {
                 {/* SEARCH + FILTERS */}
                 <div style={{ marginBottom:'24px' }}>
                   <div style={{ position:'relative', marginBottom:'16px' }}>
-                    <span style={{
+                    <span aria-hidden="true" style={{
                       position:'absolute', left:'16px', top:'50%',
-                      transform:'translateY(-50%)', fontSize:'1.1rem'
-                    }}>🔍</span>
+                      transform:'translateY(-50%)', display:'flex', color:'var(--text-muted)'
+                    }}><Search size={20} /></span>
                     <input
                       placeholder="Search recipes..."
                       value={search}
@@ -750,7 +751,7 @@ export default function RecipeMaker() {
                           only remains as a fallback for recipes without one. */}
                       {recipe.image ? (
                         <img src={recipe.image} alt={recipe.name}
-                          style={{ width:'100%', height:180, objectFit:'cover', display:'block' }} />
+                          style={{ width:'100%', height:180, objectFit:'cover', display:'block', background:'var(--track)' }} loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                       ) : (
                         <div style={{ padding:'24px 24px 0' }}>
                           <motion.div
